@@ -67,9 +67,29 @@ def tolka_indata(text: str) -> tuple[str, int]:
     return ip, prefix
 
 
+def dela_upp(nat: int, prefix: int, antal: int) -> tuple[int, list[int]]:
+    """Dela ett nät i 'antal' lika stora delnät. Returnerar ett nytt prefix och nätadresserna."""
+    extra_bitar = 0
+    while 2 ** extra_bitar < antal:
+        extra_bitar += 1
+    if antal < 2 or 2 ** extra_bitar != antal:
+        raise ValueError(f"{antal} går inte: antalet delar måste vara 2, 4, 8, 16 ...")
+
+    nytt_prefix = prefix + extra_bitar
+    if nytt_prefix > 32:
+        raise ValueError(f"/{prefix} går inte att dela i {antal} delar (blir /{nytt_prefix})")
+
+    storlek = 2 ** (32 - nytt_prefix)
+    delnat = []
+    for i in range(antal):
+        delnat.append(nat + i * storlek)
+    return nytt_prefix, delnat
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Subnätskalkylator")
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")
+    parser.add_argument("--dela", type=int, help="dela nätet i N lika stora delar (2, 4, 8 ...)")
     args = parser.parse_args()
     try:
         ip, prefix = tolka_indata(args.ip)
@@ -100,3 +120,12 @@ if __name__ == "__main__":
     print(f"{'Första värd:':<14}{tal_till_ip(forsta)}")
     print(f"{'Sista värd:':<14}{tal_till_ip(sista)}")
     print(f"{'Antal värdar:':<14}{antal}")
+
+    if args.dela:
+        try:
+            nytt_prefix, delnat = dela_upp(nat, prefix, args.dela)
+        except ValueError as fel:
+            parser.error(str(fel))
+        print(f"\nDelat i {args.dela} delar (/{nytt_prefix}):")
+        for start in delnat:
+            print(f"{tal_till_ip(start)}/{nytt_prefix}")
