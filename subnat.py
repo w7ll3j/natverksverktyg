@@ -41,13 +41,40 @@ def visa(tal: int | None) -> str:
     return tal_till_ip(tal)
 
 
+def kontrollera_ip(ip: str) -> None:
+    """Kasta ValueError om ip inte är en giltig IPv4-adress."""
+    delar = ip.split(".")
+    if len(delar) != 4:
+        raise ValueError(f"'{ip}' ska ha 4 delar med punkt emellan, inte {len(delar)}")
+    for del_ in delar:
+        if not del_.isdigit():
+            raise ValueError(f"'{del_}' i '{ip}' är inte ett tal")
+        if int(del_) > 255:
+            raise ValueError(f"'{del_}' i '{ip}' är för stort (max 255)")
+
+
+def tolka_indata(text: str) -> tuple[str, int]:
+    """Dela upp 'a.b.c.d/nn' och kontrollera båda delarna."""
+    if text.count("/") != 1:
+        raise ValueError(f"'{text}' ska ha formen IP/prefix, t.ex. 192.168.19.133/24")
+    ip, prefix_text = text.split("/")
+    kontrollera_ip(ip)
+    if not prefix_text.isdigit():
+        raise ValueError(f"prefixet '{prefix_text}' är inte ett tal")
+    prefix = int(prefix_text)
+    if prefix > 32:
+        raise ValueError(f"prefixet {prefix} är för stort (max 32)")
+    return ip, prefix
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Subnätskalkylator")
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")
     args = parser.parse_args()
-
-    ip, prefix = args.ip.split("/")
-    prefix = int(prefix)
+    try:
+        ip, prefix = tolka_indata(args.ip)
+    except ValueError as fel:
+        parser.error(str(fel))
 
     ip_tal = ip_till_tal(ip)
     mask = prefix_till_mask(prefix)
