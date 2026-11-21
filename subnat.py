@@ -34,6 +34,13 @@ def broadcast(nat: int, mask: int) -> int:
     return nat | wildcard
 
 
+def visa(tal: int | None) -> str:
+    """Visa en adress, eller '-' om den är None."""
+    if tal is None:
+        return "-"
+    return tal_till_ip(tal)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Subnätskalkylator")
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")
@@ -46,6 +53,23 @@ if __name__ == "__main__":
     mask = prefix_till_mask(prefix)
     nat = natadress(ip_tal, mask)
 
-    print(f"{'Mask:':<12}{tal_till_ip(mask)}")
-    print(f"{'Nätadress:':<12}{tal_till_ip(nat)}")
-    print(f"{'Broadcast:':<12}{tal_till_ip(broadcast(nat, mask))}")
+    bc = broadcast(nat, mask)
+    nat_visa, bc_visa = nat, bc
+
+    if prefix == 32:
+        forsta, sista = nat, nat
+        nat_visa, bc_visa = None, None
+    elif prefix == 31:
+        forsta, sista = nat, bc
+        nat_visa, bc_visa = None, None
+    else:
+        forsta, sista = nat + 1, bc - 1
+
+    antal = sista - forsta + 1
+
+    print(f"{'Mask:':<14}{tal_till_ip(mask)}")
+    print(f"{'Nätadress:':<14}{visa(nat_visa)}")
+    print(f"{'Broadcast:':<14}{visa(bc_visa)}")
+    print(f"{'Första värd:':<14}{tal_till_ip(forsta)}")
+    print(f"{'Sista värd:':<14}{tal_till_ip(sista)}")
+    print(f"{'Antal värdar:':<14}{antal}")
