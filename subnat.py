@@ -16,14 +16,22 @@ def tal_till_ip(tal: int) -> str:
     for _ in range(4):
         oktetter.append(tal & 255)
         tal = tal >> 8
-    oktetter.reverse()
-    return ".".join(str(o) for o in oktetter)
+    return ".".join(str(o) for o in oktetter[::-1])
 
 
 def prefix_till_mask(prefix: int) -> int:
     """Gör om ett prefix (t.ex. 24) till en nätmask som heltal."""
     vardbitar = 32 - prefix
     return (0xFFFFFFFF << vardbitar) & 0xFFFFFFFF
+
+
+def natadress(ip_tal: int, mask: int) -> int:
+    return ip_tal & mask
+
+
+def broadcast(nat: int, mask: int) -> int:
+    wildcard = mask ^ 0xFFFFFFFF
+    return nat | wildcard
 
 
 if __name__ == "__main__":
@@ -34,9 +42,10 @@ if __name__ == "__main__":
     ip, prefix = args.ip.split("/")
     prefix = int(prefix)
 
+    ip_tal = ip_till_tal(ip)
     mask = prefix_till_mask(prefix)
-    print("Mask:", tal_till_ip(mask))
-    tal = ip_till_tal(ip)
-    print(tal)
-    print(tal_till_ip(tal))
+    nat = natadress(ip_tal, mask)
 
+    print(f"{'Mask:':<12}{tal_till_ip(mask)}")
+    print(f"{'Nätadress:':<12}{tal_till_ip(nat)}")
+    print(f"{'Broadcast:':<12}{tal_till_ip(broadcast(nat, mask))}")
