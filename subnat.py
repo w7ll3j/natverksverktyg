@@ -1,3 +1,15 @@
+"""Subnätkalkylator för IPv4, byggd utan modulen ipaddress.
+
+Modulen räknar ut nätmask, nätadress, broadcast, första och sista
+värd samt antal värdar för en adress med prefix, till exempel
+192.168.19.133/24. Adresserna hanteras som 32-bitars heltal och
+räknas fram med bitoperationer. Med --dela delas ett nät upp i
+lika stora delnät.
+
+Funktionerna används också av arpskanner.py och arpvarnare.py för
+att räkna fram vilka adresser som finns i ett nät.
+"""
+
 import argparse
 
 
@@ -97,7 +109,7 @@ def natverk_som_text(cidr: str) -> str:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Subnätskalkylator")
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")
     parser.add_argument(
         "--dela", type=int, help="dela nätet i N lika stora delar (2, 4, 8 ...)"

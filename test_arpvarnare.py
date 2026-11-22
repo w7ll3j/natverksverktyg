@@ -1,3 +1,12 @@
+"""Tester för ARP-varnaren i arpvarnare.py.
+
+Testerna bygger ARP-paket med Scapy och skickar dem direkt till
+varnarens funktioner, så inget paket skickas ut i nätet och ingen
+root behövs. Både det vanliga läget och DAI-läget testas, och
+varnarens minne töms före varje test så att testerna inte påverkar
+varandra. Testerna körs med pytest.
+"""
+
 import pytest
 from scapy.all import ARP, Ether
 

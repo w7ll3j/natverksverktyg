@@ -1,3 +1,16 @@
+"""ARP-varnare som upptäcker tecken på ARP-förfalskning.
+
+Modulen lyssnar på ARP-trafik och har två lägen. I det vanliga läget
+lär den sig vilken MAC-adress varje IP-adress har, och varnar när en
+IP-adress byter MAC eller när en MAC-adress påstår sig ha flera
+IP-adresser. I DAI-läget (--kanda) jämförs varje paket i stället mot
+en godkänd lista över IP-MAC-par, på samma sätt som Dynamic ARP
+Inspection i en switch.
+
+Varnaren upptäcker förfalskning men stoppar den inte. Den kräver root,
+körs i ett namespace i labbnätet och får bara användas i egna nät.
+"""
+
 import argparse
 
 from scapy.all import ARP, sniff
@@ -57,7 +70,7 @@ def kontrollera_mot_lista(paket, kanda: dict[str, str]) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="ARP-varnare")
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--iface", default="k1-eth0", help="nätverkskort (standard: k1-eth0)"
     )

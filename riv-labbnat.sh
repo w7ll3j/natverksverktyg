@@ -1,4 +1,6 @@
 #!/bin/bash
+# River labbnätet som byggs av bygg-labbnat.sh: tar bort alla
+# namespaces och båda bryggorna.
 
 # ta bort de fyra namespacen
 sudo ip netns del klient1 2>/dev/null

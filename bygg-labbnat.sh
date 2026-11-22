@@ -1,4 +1,9 @@
 #!/bin/bash
+# Bygger labbnätet i Linux network namespaces: klient1, angripare,
+# server och router, kopplade med två bryggor (switch1 och switch2).
+# Alla kort får fasta MAC-adresser enligt mönstret 02:00:00:00:NN:HH.
+# Riv nätet med riv-labbnat.sh.
+
 set -e
 
 # skapa klient1

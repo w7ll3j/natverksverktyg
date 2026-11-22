@@ -1,3 +1,14 @@
+"""ARP-skanner som hittar alla enheter i ett lokalt nät.
+
+Modulen skickar en ARP-förfrågan till varje värdadress i nätet och
+listar IP- och MAC-adress för dem som svarar. Värdadresserna räknas
+fram med funktionerna i subnat.py, och paketen byggs och skickas med
+Scapy på Layer 2.
+
+Skannern kräver root och körs i ett namespace i labbnätet. Den får
+bara användas i egna nät.
+"""
+
 import argparse
 
 from scapy.all import ARP, Ether, get_if_addr, get_if_hwaddr, srp
@@ -39,7 +50,7 @@ def skanna(cidr: str, granssnitt: str) -> list[tuple[str, str]]:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="ARP-skanner")
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("nat", help="nät att skanna, t.ex. 10.0.1.0/24")
     parser.add_argument(
         "--iface", default="k1-eth0", help="nätverkskort (standard: k1-eth0)"

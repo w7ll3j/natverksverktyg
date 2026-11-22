@@ -1,3 +1,11 @@
+"""Tester för subnätkalkylatorn i subnat.py.
+
+Testerna jämför kalkylatorns resultat med Pythons modul ipaddress,
+som används som facit. Tusen slumpade nät testas med ett fast frö,
+så att samma fall körs varje gång, och kantfallen /0, /31 och /32
+testas alltid. Testerna körs med pytest och kräver ingen root.
+"""
+
 import ipaddress
 import random
 
