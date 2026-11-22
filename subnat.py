@@ -88,6 +88,14 @@ def dela_upp(nat: int, prefix: int, antal: int) -> tuple[int, list[int]]:
     return nytt_prefix, delnat
 
 
+def natverk_som_text(cidr: str) -> str:
+    """Returnera nätet,  t.ex. '10.0.1.55/24' -> '10.0.1.0/24'"""
+    ip, prefix = tolka_indata(cidr)
+    mask = prefix_till_mask(prefix)
+    nat = natadress(ip_till_tal(ip), mask)
+    return f"{tal_till_ip(nat)}/{prefix}"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Subnätskalkylator")
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")

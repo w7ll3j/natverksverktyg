@@ -1,11 +1,12 @@
 import argparse
 
-from scapy.all import ARP, Ether, srp
+from scapy.all import ARP, Ether, get_if_addr, get_if_hwaddr, srp
 
 from subnat import (
     broadcast,
     ip_till_tal,
     natadress,
+    natverk_som_text,
     prefix_till_mask,
     tal_till_ip,
     tolka_indata,
@@ -45,6 +46,12 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
+    src_ip = get_if_addr(args.iface)
+    src_mac = get_if_hwaddr(args.iface)
+    nat_som_skannas = natverk_som_text(args.nat)
+
+    print(f"\nSkannar {nat_som_skannas} från {args.iface}\n({src_ip}, {src_mac})")
+    print(34 * "-")
     print(f"{'IP-adress':<16}MAC-adress")
     for ip, mac in skanna(args.nat, args.iface):
         print(f"{ip:<16}{mac}")
