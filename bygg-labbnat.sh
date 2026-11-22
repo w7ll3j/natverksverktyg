@@ -18,8 +18,10 @@ sudo ip link set k1-kabel master switch1
 # slå på k1-kabel
 sudo ip link set k1-kabel up
 
-# ge klient1 en adress på k1-eth0
+# ge klient1 en statisk IP-adress på k1-eth0
 sudo ip netns exec klient1 ip a add 10.0.1.10/24 dev k1-eth0
+# ge klient1 en statisk MAC-adress på k1-eth0
+sudo ip netns exec klient1 ip link set k1-eth0 address 02:00:00:00:01:10
 # slå på k1-eth0 via klient1
 sudo ip netns exec klient1 ip link set k1-eth0 up
 # slå på loopback-adressen för klient1
@@ -37,8 +39,10 @@ sudo ip link set ang-kabel master switch1
 # slå på ang-kabel
 sudo ip link set ang-kabel up
 
-# ge angripare en adress på ang-eth0
+# ge angripare en statisk IP-adress på ang-eth0
 sudo ip netns exec angripare ip a add 10.0.1.66/24 dev ang-eth0
+# ge angripare en statisk MAC-adress på ang-eth0
+sudo ip netns exec angripare ip link set ang-eth0 address 02:00:00:00:01:66
 # slå på ang-eth0 via angripare
 sudo ip netns exec angripare ip link set ang-eth0 up
 # slå på loopback-adressen för angripare
@@ -61,8 +65,10 @@ sudo ip link set ser-kabel master switch2
 # slå på ser-kabel
 sudo ip link set ser-kabel up
 
-# ge server en adress på ser-eth0
+# ge server en statisk IP-adress på ser-eth0
 sudo ip netns exec server ip a add 10.0.2.10/24 dev ser-eth0
+# ge server en statisk MAC-adress på ser-eth0
+sudo ip netns exec server ip link set ser-eth0 address 02:00:00:00:02:10
 # slå på ser-eth0 via server
 sudo ip netns exec server ip link set ser-eth0 up
 # slå på loopback-adressen för server
@@ -88,10 +94,14 @@ sudo ip link set r-kabel1 up
 # slå på r-kabel2
 sudo ip link set r-kabel2 up
 
-# ge router en adress på r-eth1
+# ge router en statisk IP-adress på r-eth1
 sudo ip netns exec router ip a add 10.0.1.1/24 dev r-eth1
-# ge router en adress på r-eth2
+# ge router en statisk MAC-adress på r-eth1
+sudo ip netns exec router ip link set r-eth1 address 02:00:00:00:01:01
+# ge router en statisk IP-adress på r-eth2
 sudo ip netns exec router ip a add 10.0.2.1/24 dev r-eth2
+# ge router en statisk MAC-adress på r-eth2
+sudo ip netns exec router ip link set r-eth2 address 02:00:00:00:02:01
 # slå på r-eth1 via router
 sudo ip netns exec router ip link set r-eth1 up
 # slå på r-eth2 via router
