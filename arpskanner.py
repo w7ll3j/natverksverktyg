@@ -1,0 +1,50 @@
+import argparse
+
+from scapy.all import ARP, Ether, srp
+
+from subnat import (
+    broadcast,
+    ip_till_tal,
+    natadress,
+    prefix_till_mask,
+    tal_till_ip,
+    tolka_indata,
+)
+
+
+def vardadresser(cidr: str) -> list[str]:
+    """Alla användbara värdadresser i ett nät, som text."""
+    ip, prefix = tolka_indata(cidr)
+    mask = prefix_till_mask(prefix)
+    nat = natadress(ip_till_tal(ip), mask)
+    bc = broadcast(nat, mask)
+
+    adresser = []
+    for tal in range(nat + 1, bc):
+        adresser.append(tal_till_ip(tal))
+    return adresser
+
+
+def skanna(cidr: str, granssnitt: str) -> list[tuple[str, str]]:
+    """Skicka ARP-förfrågningar och returnera (IP, MAC) för alla som svarar."""
+    paket = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=vardadresser(cidr))
+    svar, _obesvarade = srp(paket, iface=granssnitt, timeout=2, verbose=False)
+
+    hittade = []
+    for _skickat, mottaget in svar:
+        hittade.append((mottaget[ARP].psrc, mottaget[ARP].hwsrc))
+    hittade.sort(key=lambda rad: ip_till_tal(rad[0]))
+    return hittade
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="ARP-skanner")
+    parser.add_argument("nat", help="nät att skanna, t.ex. 10.0.1.0/24")
+    parser.add_argument(
+        "--iface", default="k1-eth0", help="nätverkskort (standard: k1-eth0)"
+    )
+    args = parser.parse_args()
+
+    print(f"{'IP-adress':<16}MAC-adress")
+    for ip, mac in skanna(args.nat, args.iface):
+        print(f"{ip:<16}{mac}")
