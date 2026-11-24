@@ -1,3 +1,15 @@
+"""Egen ping som mäter svarstid och förlust med ICMP.
+
+Modulen skickar ICMP echo-request till ett mål, med ett eget ID och ett
+sekvensnummer som ökar för varje ping, och mäter tiden till svaret i
+millisekunder. Pingar som inte får svar inom tidsgränsen räknas som
+förlorade. Till sist skrivs statistik ut: skickade, mottagna, förlust
+i procent samt lägsta, genomsnittlig och högsta svarstid.
+
+Verktyget kräver root och körs i ett namespace i labbnätet. Det får bara
+användas i egna nät.
+"""
+
 import argparse
 import os
 import time
@@ -43,10 +55,19 @@ def skriv_statistik(mal: str, tider: list[float | None]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mal", help="")
-    parser.add_argument("-c", type=int, default=4, help="")
-    parser.add_argument("-s", type=int, default=56, help="")
-    parser.add_argument("--timeout", type=float, default=2, help="")
+    parser.add_argument("mal", help="IP-adress att pinga, t.ex. 10.0.2.10")
+    parser.add_argument(
+        "-c", type=int, default=4, help="antal pingar att skicka (standard: 4)"
+    )
+    parser.add_argument(
+        "-s", type=int, default=56, help="storlek på datadelen i bytes (standard: 56)"
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=2,
+        help="sekunder att vänta på varje svar (standard: 2)",
+    )
 
     args = parser.parse_args()
 
