@@ -6,8 +6,9 @@ millisekunder. Pingar som inte får svar inom tidsgränsen räknas som
 förlorade. Till sist skrivs statistik ut: skickade, mottagna, förlust
 i procent samt lägsta, genomsnittlig och högsta svarstid.
 
-Verktyget kräver root och körs i ett namespace i labbnätet. Det får bara
-användas i egna nät.
+Del 3A i projektet natverksverktyg. Kräver root och körs i ett namespace
+i labbnätet. Det får bara användas i nät som du äger eller har skriftligt
+tillstånd att testa.
 """
 
 import argparse
@@ -20,7 +21,20 @@ from scapy.all import ICMP, IP, Raw, sr1
 def skicka_ping(
     mal: str, id_: int, seq: int, storlek: int, timeout: float
 ) -> float | None:
-    """Skicka en ping och returnera svarstiden i ms, eller None om inget svar kom."""
+    """Skicka en ICMP echo-request och mät tiden till svaret.
+
+    Tiden mäts med time.perf_counter runt sr1. Ett svar som inte är ett
+    echo-reply (typ 0), till exempel Destination unreachable, räknas som
+    inget svar.
+
+    mal: IP-adressen som ska pingas.
+    id_: ICMP-ID som skiljer den här pingen från andra program.
+    seq: sekvensnumret för den här pingen.
+    storlek: antal byte i datadelen.
+    timeout: sekunder att vänta på svar.
+
+    Returnerar svarstiden i millisekunder, eller None om inget svar kom.
+    """
     paket = IP(dst=mal) / ICMP(id=id_, seq=seq) / Raw(b"x" * storlek)
 
     start = time.perf_counter()
@@ -34,7 +48,17 @@ def skicka_ping(
 
 
 def skriv_statistik(mal: str, tider: list[float | None]) -> None:
-    """Skriv ut skickade, mottagna, förlust och lägsta/medel/högsta tid."""
+    """Skriv ut en sammanfattning av alla pingar.
+
+    Visar skickade, mottagna och förlorade pingar med förlust i procent.
+    Lägsta, högsta och genomsnittlig tid visas bara om minst ett svar kom.
+
+    mal: IP-adressen som pingades.
+    tider: svarstiden i millisekunder för varje ping, None för de som
+        inte fick svar.
+
+    Returnerar inget.
+    """
     svarstider = [tid for tid in tider if tid is not None]
 
     skickade = len(tider)

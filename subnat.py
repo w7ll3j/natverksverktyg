@@ -6,15 +6,25 @@ värd samt antal värdar för en adress med prefix, till exempel
 räknas fram med bitoperationer. Med --dela delas ett nät upp i
 lika stora delnät.
 
-Funktionerna används också av arpskanner.py och arpvarnare.py för
-att räkna fram vilka adresser som finns i ett nät.
+Funktionerna används också av arpskanner.py och arpvarnare.py och miniwireshark.py
+för att räkna med och visa IP-adresser.
+
+Del 1 i projektet natverksverktyg.
 """
 
 import argparse
 
 
 def ip_till_tal(ip: str) -> int:
-    """Gör om en IP-adress till ett heltal."""
+    """Gör om en IP-adress till ett tal på 32 bitar.
+
+    Varje del skiftas in 8 bitar i taget, så att 192.168.1.1 blir
+    3232235777.
+
+    ip: adressen i punktform, t.ex. "192.168.1.1".
+
+    Returnerar adressen som ett enda tal.
+    """
     delar = ip.split(".")
     tal = 0
     for del_ in delar:
@@ -23,7 +33,12 @@ def ip_till_tal(ip: str) -> int:
 
 
 def tal_till_ip(tal: int) -> str:
-    """Gör om ett heltal till "a.b.c.d"."""
+    """Gör om ett tal på 32 bitar till en IP-adress i punktform.
+
+    tal: adressen som ett enda tal, t.ex. 3232235777.
+
+    Returnerar adressen i punktform, t.ex. "192.168.1.1".
+    """
     oktetter = []
     for _ in range(4):
         oktetter.append(tal & 255)
@@ -32,29 +47,64 @@ def tal_till_ip(tal: int) -> str:
 
 
 def prefix_till_mask(prefix: int) -> int:
-    """Gör om ett prefix (t.ex. 24) till en nätmask som heltal."""
+    """Gör om ett prefix till en nätmask.
+
+    prefix: antalet nätbitar, 0–32, t.ex. 24.
+
+    Returnerar nätmasken, t.ex. motsvarande 255.255.255.0 för 24.
+    """
     vardbitar = 32 - prefix
     return (0xFFFFFFFF << vardbitar) & 0xFFFFFFFF
 
 
 def natadress(ip_tal: int, mask: int) -> int:
+    """Räkna ut nätadressen genom att nolla värdbitarna med &.
+
+    ip_tal: en adress i nätet.
+    mask: nätmasken.
+
+    Returnerar nätadressen.
+    """
     return ip_tal & mask
 
 
 def broadcast(nat: int, mask: int) -> int:
+    """Räkna ut broadcastadressen genom att sätta alla värdbitar till 1.
+
+    Wildcard-masken (masken inverterad) läggs på nätadressen med |.
+
+    nat: nätadressen.
+    mask: nätmasken.
+
+    Returnerar broadcastadressen.
+    """
     wildcard = mask ^ 0xFFFFFFFF
     return nat | wildcard
 
 
 def visa(tal: int | None) -> str:
-    """Visa en adress, eller '-' om den är None."""
+    """Gör om en adress till punktform, eller till "-" om den saknas.
+
+    Används för /31 och /32, som saknar nätadress och broadcast.
+
+    tal: adressen, eller None om den inte finns.
+
+    Returnerar adressen i punktform, eller "-"."""
     if tal is None:
         return "-"
     return tal_till_ip(tal)
 
 
 def kontrollera_ip(ip: str) -> None:
-    """Kasta ValueError om ip inte är en giltig IPv4-adress."""
+    """Kontrollera att en text är en giltig IPv4-adress.
+
+    Kastar ValueError om adressen inte har fyra delar, om en del inte
+    är ett tal, eller om en del är större än 255.
+
+    ip: adressen som ska kontrolleras, t.ex. "192.168.1.1".
+
+    Returnerar inget.
+    """
     delar = ip.split(".")
     if len(delar) != 4:
         raise ValueError(f"'{ip}' ska ha 4 delar med punkt emellan, inte {len(delar)}")
@@ -66,7 +116,15 @@ def kontrollera_ip(ip: str) -> None:
 
 
 def tolka_indata(text: str) -> tuple[str, int]:
-    """Dela upp 'a.b.c.d/nn' och kontrollera båda delarna."""
+    """Dela upp en adress med prefix och kontrollera båda delarna.
+
+    Kastar ValueError om texten inte har exakt ett snedstreck, om
+    adressen är ogiltig eller om prefixet inte är ett tal mellan 0 och 32.
+
+    text: adress och prefix, t.ex. "192.168.19.133/24".
+
+    Returnerar adressen och prefixet.
+    """
     if text.count("/") != 1:
         raise ValueError(f"'{text}' ska ha formen IP/prefix, t.ex. 192.168.19.133/24")
     ip, prefix_text = text.split("/")
@@ -80,7 +138,18 @@ def tolka_indata(text: str) -> tuple[str, int]:
 
 
 def dela_upp(nat: int, prefix: int, antal: int) -> tuple[int, list[int]]:
-    """Dela ett nät i 'antal' lika stora delnät. Returnerar ett nytt prefix och nätadresserna."""
+    """Dela ett nät i lika stora delnät.
+
+    Antalet måste vara en tvåpotens (2, 4, 8 ...), eftersom varje extra
+    nätbit fördubblar antalet delnät. Kastar ValueError om antalet inte
+    är en tvåpotens, eller om det nya prefixet skulle bli större än 32.
+
+    nat: nätadressen för nätet som ska delas.
+    prefix: nätets prefix.
+    antal: hur många delnät nätet ska delas i.
+
+    Returnerar det nya prefixet och delnätens nätadresser.
+    """
     extra_bitar = 0
     while 2**extra_bitar < antal:
         extra_bitar += 1
@@ -101,7 +170,12 @@ def dela_upp(nat: int, prefix: int, antal: int) -> tuple[int, list[int]]:
 
 
 def natverk_som_text(cidr: str) -> str:
-    """Returnera nätet,  t.ex. '10.0.1.55/24' -> '10.0.1.0/24'"""
+    """Räkna ut vilket nät en adress tillhör.
+
+    cidr: adress med prefix, t.ex. "10.0.1.55/24".
+
+    Returnerar nätet med prefix, t.ex. "10.0.1.0/24".
+    """
     ip, prefix = tolka_indata(cidr)
     mask = prefix_till_mask(prefix)
     nat = natadress(ip_till_tal(ip), mask)

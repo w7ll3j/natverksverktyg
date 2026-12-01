@@ -1,12 +1,30 @@
+"""Genomför en TCP-handskakning för hand, paket för paket, med Scapy.
+
+Programmet skickar SYN till en port och klassificerar den som öppen,
+stängd eller filtrerad utifrån svaret. Om porten är öppen slutförs
+handskakningen, och anslutningen kan antingen användas för en HTTP
+GET-förfrågan eller stängas med FIN eller RST.
+
+Del 4 i projektet natverksverktyg. Kräver root och körs i ett namespace
+i labbnätet, med en nft-regel i klient1 som kastar kärnans RST, eftersom
+kärnan annars avbryter anslutningar som Scapy har öppnat. Får bara
+användas i nät som du äger eller har skriftligt tillstånd att testa.
+"""
+
 import argparse
 import random
 import time
 
-from scapy.all import IP, TCP, AsyncSniffer, Raw, send, sr1
+from scapy.all import IP, TCP, AsyncSniffer, Packet, Raw, send, sr1
 
 
-def visa(paket) -> None:
-    """Skriv ut ett TCP-pakets avsändare, mottagare, flaggor, seq och ack på en rad."""
+def visa(paket: Packet) -> None:
+    """Skriv ut ett TCP-pakets avsändare, mottagare, flaggor, seq och ack på en rad.
+
+    paket: ett paket med IP- och TCP-lager.
+
+    Returnerar inget.
+    """
     fran = f"{paket[IP].src}:{paket[TCP].sport}"
     till = f"{paket[IP].dst}:{paket[TCP].dport}"
     print(
@@ -20,10 +38,18 @@ def visa(paket) -> None:
 def handskaka(
     mal: str, sport: int, port: int, timeout: float
 ) -> tuple[str, int | None, int | None]:
-    """Gör SYN, SYN-ACK, ACK.
+    """Skicka SYN, ta emot SYN-ACK och svara med ACK.
 
-    Returnerar (status, nästa seq, nästa ack). Status är "öppen", "stängd" eller "filtrerad".
-    Talen är None om porten inte är öppen.
+    Porten räknas som filtrerad om inget svar kommer, eller om svaret
+    saknar TCP-lager eller har oväntade flaggor. Ett RST betyder stängd.
+
+    mal: serverns IP-adress, t.ex. "10.0.2.10".
+    sport: klientens källport.
+    port: serverns port.
+    timeout: sekunder att vänta på SYN-ACK.
+
+    Returnerar status ("öppen", "stängd" eller "filtrerad"), nästa seq
+    och nästa ack. Talen är None om porten inte är öppen.
     """
     seq_tal = random.randint(0, 2**32 - 1)
     syn = IP(dst=mal) / TCP(sport=sport, dport=port, flags="S", seq=seq_tal)
@@ -53,7 +79,17 @@ def handskaka(
 
 
 def stang_med_rst(mal: str, sport: int, port: int, nasta_seq: int) -> None:
-    """Avbryt anslutningen direkt med RST."""
+    """Avbryt anslutningen direkt med ett RST-paket.
+
+    Stoppas av nft-regeln i klient1 om den är aktiv.
+
+    mal: serverns IP-adress.
+    sport: klientens källport.
+    port: serverns port.
+    nasta_seq: klientens nästa sekvensnummer.
+
+    Returnerar inget.
+    """
     rst = IP(dst=mal) / TCP(sport=sport, dport=port, flags="R", seq=nasta_seq)
     visa(rst)
     send(rst, verbose=False)
@@ -62,7 +98,20 @@ def stang_med_rst(mal: str, sport: int, port: int, nasta_seq: int) -> None:
 def stang_med_fin(
     mal: str, sport: int, port: int, nasta_seq: int, nasta_ack: int, timeout: float
 ) -> None:
-    """Avsluta anslutningen snyggt med FIN, och bekräfta serverns FIN."""
+    """Avsluta anslutningen snyggt med FIN och kvittera serverns FIN.
+
+    En AsyncSniffer startas innan FIN skickas, så att serverns FIN inte
+    missas. Kommer inget FIN inom tidsgränsen skrivs ett meddelande ut.
+
+    mal: serverns IP-adress.
+    sport: klientens källport.
+    port: serverns port.
+    nasta_seq: klientens nästa sekvensnummer.
+    nasta_ack: nästa sekvensnummer som väntas från servern.
+    timeout: sekunder att vänta på serverns FIN.
+
+    Returnerar inget.
+    """
     lyssnare = AsyncSniffer(
         filter=f"tcp and src host {mal} and src port {port} and dst port {sport}",
         lfilter=lambda p: p[TCP].flags.F,
@@ -100,7 +149,17 @@ def stang_med_fin(
 def skicka_get(mal: str, sport: int, port: int, nasta_seq: int, nasta_ack: int) -> int:
     """Skicka en HTTP GET-förfrågan över en redan öppnad TCP-anslutning.
 
-    Returnerar nästa sekvensnummer efter förfrågan.
+    Förfrågan använder HTTP/1.0, så att servern stänger anslutningen
+    själv när svaret är skickat.
+
+    mal: serverns IP-adress, används även i Host-huvudet.
+    sport: klientens källport.
+    port: serverns port.
+    nasta_seq: klientens nästa sekvensnummer.
+    nasta_ack: nästa sekvensnummer som väntas från servern.
+
+    Returnerar klientens nästa sekvensnummer efter förfrågan, alltså
+    nasta_seq plus antalet byte i förfrågan.
     """
     forfragan = f"GET / HTTP/1.0\r\nHost: {mal}\r\n\r\n".encode()
     paket = (
@@ -117,10 +176,23 @@ def skicka_get(mal: str, sport: int, port: int, nasta_seq: int, nasta_ack: int) 
 def hamta_sida(
     mal: str, sport: int, port: int, nasta_seq: int, nasta_ack: int, timeout: float
 ) -> bytes:
-    """Skicka GET och ta emot serverns svar. Returnerar svaret som bytes."""
+    """Skicka HTTP GET och ta emot serverns svar.
+
+    Varje paket med data kvitteras med ACK. När servern skickar FIN svarar
+    funktionen med FIN-ACK, så att anslutningen stängs från båda håll.
+
+    mal: serverns IP-adress.
+    sport: klientens källport.
+    port: serverns port.
+    nasta_seq: klientens nästa sekvensnummer.
+    nasta_ack: nästa sekvensnummer som väntas från servern.
+    timeout: sekunder att vänta på hela svaret.
+
+    Returnerar serverns svar, med HTTP-huvuden och innehåll.
+    """
     svar = b""
 
-    def hantera(paket) -> None:
+    def hantera(paket: Packet) -> None:
         nonlocal svar
         visa(paket)
         server_seq = paket[TCP].seq
@@ -183,7 +255,7 @@ if __name__ == "__main__":
         help="sekunder att vänta på svar (standard: 2)",
     )
     parser.add_argument(
-        "--get", action="store_true", help="Skicka HTTP GET och visa svaret"
+        "--get", action="store_true", help="skicka HTTP GET och visa svaret"
     )
 
     args = parser.parse_args()

@@ -3,10 +3,13 @@
 Modulen skickar ICMP echo-request med TTL 1, 2, 3 och så vidare. Varje
 router där TTL tar slut svarar med time-exceeded och avslöjar på så sätt
 sin adress, och när målet självt svarar med echo-reply är vägen klar.
-Hopp som inte svarar inom tidsgränsen visas med en stjärna.
+Hopp som inte svarar inom tidsgränsen visas med en stjärna. Spårningen
+avbryts om målet inte kan nås (destination unreachable), eller efter ett
+valbart antal hopp i rad utan svar.
 
-Verktyget kräver root och körs i ett namespace i labbnätet. Det får bara
-användas i egna nät.
+Del 3B i projektet natverksverktyg. Kräver root och körs i ett namespace
+i labbnätet. Får bara användas i nät som du äger eller har skriftligt
+tillstånd att testa.
 """
 
 import argparse
@@ -19,8 +22,19 @@ from scapy.all import ICMP, IP, sr1
 
 
 def skicka_med_ttl(mal: str, ttl: int, timeout: float) -> tuple[str, int, float] | None:
-    """Skicka en ping med given TTL. Returnera (vem som svarade, ICMP-typ, tid i ms), eller None."""
+    """Skicka en ping med en viss TTL och mät tiden till svaret.
 
+    Svaret kommer antingen från en router på vägen (time-exceeded, typ 11),
+    från målet (echo-reply, typ 0) eller som ett felmeddelande, till
+    exempel destination unreachable (typ 3).
+
+    mal: IP-adressen som vägen ska spåras till.
+    ttl: hur många hopp paketet får passera innan det kastas.
+    timeout: sekunder att vänta på svar.
+
+    Returnerar adressen som svarade, ICMP-typen och svarstiden i
+    millisekunder, eller None om inget svar kom.
+    """
     paket = IP(dst=mal, ttl=ttl) / ICMP()
 
     start = time.perf_counter()

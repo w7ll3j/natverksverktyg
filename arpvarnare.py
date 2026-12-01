@@ -5,24 +5,36 @@ lär den sig vilken MAC-adress varje IP-adress har, och varnar när en
 IP-adress byter MAC eller när en MAC-adress påstår sig ha flera
 IP-adresser. I DAI-läget (--kanda) jämförs varje paket i stället mot
 en godkänd lista över IP-MAC-par, på samma sätt som Dynamic ARP
-Inspection i en switch.
+Inspection i en switch. Varnaren upptäcker förfalskning men stoppar den
+inte.
 
-Varnaren upptäcker förfalskning men stoppar den inte. Den kräver root,
-körs i ett namespace i labbnätet och får bara användas i egna nät.
+Del 2B i projektet natverksverktyg. Kräver root och körs i ett namespace
+i labbnätet. Får bara användas i nät som du äger eller har skriftligt
+tillstånd att testa.
 """
 
 import argparse
 
-from scapy.all import ARP, sniff
+from scapy.all import ARP, Packet, sniff
 
-# Vad varnaren hitils har sett.
-ip_till_mac = {}
-mac_till_ip = {}
-finns = set()
+# Vad varnaren hittils har sett.
+ip_till_mac: dict[str, str] = {}
+mac_till_ip: dict[str, set[str]] = {}
+finns: set[tuple[str, str]] = set()
 
 
-def hantera_paket(paket) -> None:
-    """Anropas av sniff för varje ARP-paket."""
+def hantera_paket(paket: Packet) -> None:
+    """Uppdatera vad varnaren vet om ett ARP-paket och varna vid förändringar.
+
+    Anropas av sniff för varje ARP-paket i det vanliga läget. Varnar när en
+    IP-adress byter MAC, eller när en MAC-adress påstår sig ha en IP-adress
+    utöver de den redan har haft. Det inlärda sparas i ip_till_mac och
+    mac_till_ip.
+
+    paket: ARP-paketet som sniff har fångat.
+
+    Returnerar inget.
+    """
     ip = paket[ARP].psrc
     mac = paket[ARP].hwsrc
 
@@ -41,7 +53,16 @@ def hantera_paket(paket) -> None:
 
 
 def las_kanda(filnamn: str) -> dict[str, str]:
-    """Läs en fil med 'IP MAC' per rad och returnera {IP: MAC}."""
+    """Läs in listan över godkända IP-MAC-par.
+
+    Filen ska ha en IP-adress och en MAC-adress per rad, åtskilda av
+    mellanslag eller tab. Tomma rader hoppas över. En rad med fler eller
+    färre än två delar ger ValueError.
+
+    filnamn: sökväg till filen, t.ex. "kanda-nat1.txt".
+
+    Returnerar paren med IP-adressen som nyckel och MAC-adressen som värde.
+    """
     kanda = {}
     with open(filnamn) as fil:
         for rad in fil:
@@ -52,8 +73,18 @@ def las_kanda(filnamn: str) -> dict[str, str]:
     return kanda
 
 
-def kontrollera_mot_lista(paket, kanda: dict[str, str]) -> None:
-    """DAI-läget: jämför ARP-paketets IP och MAC mot listan över tillåtna par."""
+def kontrollera_mot_lista(paket: Packet, kanda: dict[str, str]) -> None:
+    """Jämför ett ARP-paket mot listan över godkända IP-MAC-par.
+
+    Används i DAI-läget. Varnar om IP-adressen har en annan MAC än i listan,
+    eller om IP-adressen inte finns i listan alls. Varje IP-MAC-par varnas
+    bara för en gång, med hjälp av mängden finns.
+
+    paket: ARP-paketet som sniff har fångat.
+    kanda: de godkända paren från las_kanda.
+
+    Returnerar inget.
+    """
     ip = paket[ARP].psrc
     mac = paket[ARP].hwsrc
 
@@ -62,7 +93,7 @@ def kontrollera_mot_lista(paket, kanda: dict[str, str]) -> None:
         return
 
     if ip in kanda and kanda[ip] != mac:
-        print(f"VARNING: {ip} har fel MAC: {kanda[ip]} >  {mac}")
+        print(f"VARNING: {ip} har fel MAC: {kanda[ip]} > {mac}")
         finns.add(nyckel)
     elif ip not in kanda:
         print(f"VARNING: {ip} finns inte i listan (MAC {mac})")
