@@ -228,7 +228,7 @@ class TestVisa:
         utskrift = capsys.readouterr().out
         assert "Ethernet" in utskrift
         assert "02:00:00:00:01:10" in utskrift
-        assert "0x0800 (IPv4)" in utskrift
+        assert "IPv4 (0x0800)" in utskrift
 
     def test_visa_okänd_typ(self, capsys: pytest.CaptureFixture[str]) -> None:
         """Kontrollera att Ethernet-lagret visar 'okänt' när
@@ -236,4 +236,4 @@ class TestVisa:
         """
         visa_ethernet("02:00:00:00:01:01", "02:00:00:00:01:10", 0x88CC)
         utskrift = capsys.readouterr().out
-        assert "0x88cc (okänd)" in utskrift
+        assert "okänd (0x88cc)" in utskrift
