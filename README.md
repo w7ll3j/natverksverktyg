@@ -2,14 +2,11 @@
 
 Egna nätverksverktyg i Python, byggda och testade i ett simulerat nät
 med Linux network namespaces. Projektet är till för att förstå
-nätverksprotokoll på riktigt, genom att bygga paketen själv i stället
-för att bara använda färdiga kommandon.
+nätverksprotokoll på riktigt, genom att bygga och avkoda paketen själv
+i stället för att bara använda färdiga kommandon.
 
-> **Används ansvarsfullt:**
-
-> verktygen är byggda för lärande och får
-
-> bara användas i nät som du äger eller har skriftligt tillstånd att testa.
+> **Använd ansvarsfullt:** verktygen är byggda för lärande och får bara
+> användas i nät som du äger eller har tillstånd att testa.
 
 ## Installation
 
@@ -32,31 +29,111 @@ eller lyssnar på paket behöver root och körs i labbnätets namespaces.
 Bygger fyra namespaces (klient1, angripare, server, router) och två
 bryggor. Alla nätverkskort får fasta MAC-adresser (`02:00:00:00:NN:HH`).
 
-### Subnätkalkylator
+| Namespace | Adress | Nät |
+|---|---|---|
+| klient1 | 10.0.1.10 | nät 1 (10.0.1.0/24) |
+| angripare | 10.0.1.66 | nät 1 (10.0.1.0/24) |
+| router | 10.0.1.1 och 10.0.2.1 | båda näten |
+| server | 10.0.2.10 | nät 2 (10.0.2.0/24) |
+
+### Subnätkalkylator (Del 1)
 
 ```bash
 uv run subnat.py 192.168.19.133/24
 uv run subnat.py 192.168.19.0/24 --dela 8
 ```
 
-*programmet räknar endast, rör aldrig nätverket. Därför körs "uv run subnat.py ..."*
+*Programmet räknar bara och rör aldrig nätverket, så det behöver varken
+sudo eller ett namespace.*
 
-### ARP-skanner
+### ARP-skanner (Del 2)
 
 ```bash
 sudo ip netns exec klient1 .venv/bin/python arpskanner.py 10.0.1.0/24
 sudo ip netns exec router .venv/bin/python arpskanner.py 10.0.1.0/24 --iface r-eth1
 ```
 
-### ARP-varnare
+*Skickar en ARP-förfrågan till varje värdadress i nätet och listar IP- och
+MAC-adress för dem som svarar.*
+
+### ARP-varnare (Del 2)
 
 ```bash
 sudo ip netns exec klient1 .venv/bin/python arpvarnare.py
 sudo ip netns exec klient1 .venv/bin/python arpvarnare.py --kanda kanda-nat1.txt
 ```
 
-*Utan `--kanda` lär sig varnaren vilka adresser som hör ihop. Med*
-*`--kanda` jämförs trafiken mot en godkänd lista (DAI-läge).*
+*Utan `--kanda` lär sig varnaren vilka adresser som hör ihop. Med
+`--kanda` jämförs trafiken mot en godkänd lista (DAI-läge).*
+
+### Ping (Del 3)
+
+```bash
+sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10
+sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10 -c 10 -s 1000 --timeout 1
+```
+
+*`-c` är antal pingar, `-s` storleken på datadelen och `--timeout` hur
+länge varje ping väntar på svar.*
+
+### Traceroute (Del 3)
+
+```bash
+sudo ip netns exec klient1 .venv/bin/python mintraceroute.py 10.0.2.10
+sudo ip netns exec klient1 .venv/bin/python mintraceroute.py 10.0.2.99 --timeout 5
+```
+
+*Avbryter när målet svarar, när en router meddelar att målet inte kan
+nås, eller efter `--max-stjarnor` hopp i rad utan svar (standard 3).*
+
+### TCP-handskakning (Del 4)
+
+Förbered en gång efter varje bygge av labbnätet:
+
+```bash
+./forberedelse-del4.sh
+```
+
+Skriptet lägger in en nft-regel i klient1 med de här raderna:
+
+```bash
+sudo ip netns exec klient1 nft add table inet labb
+sudo ip netns exec klient1 nft add chain inet labb ut '{ type filter hook output priority 0; }'
+sudo ip netns exec klient1 nft add rule inet labb ut tcp flags \& rst == rst drop
+```
+
+*nft-regeln behövs eftersom Scapy skickar paket förbi kärnan. Utan den
+svarar kärnan på SYN-ACK med RST och förstör handskakningen.*
+
+Starta sedan en webbserver i server-namespacet på port 8080:
+
+```bash
+sudo ip netns exec server python3 -m http.server 8080
+```
+
+Kör handskakningen:
+
+```bash
+sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080
+sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080 --get
+sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080 --avslut rst
+```
+
+*Klassificerar porten som öppen, stängd eller filtrerad. `--get` hämtar
+en webbsida över den egna anslutningen, och `--avslut` väljer om
+anslutningen stängs med FIN eller RST.*
+
+### Mini-Wireshark (Del 5)
+
+```bash
+sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0
+sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --detalj
+sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --fil ping.txt
+```
+
+*Avkodar Ethernet, IPv4, ICMP, TCP och UDP byte för byte. `--detalj`
+visar alla fält per lager, `--fil` sparar utskriften till en fil och
+`--antal` stannar efter ett visst antal paket.*
 
 ### Tester
 
@@ -64,15 +141,30 @@ sudo ip netns exec klient1 .venv/bin/python arpvarnare.py --kanda kanda-nat1.txt
 uv run pytest -v
 ```
 
+*Varje verktyg har en egen testfil. Testerna använder byggda paket och
+påhittade bytes, och byter ut funktionerna som skickar paket mot
+låtsasfunktioner med pytests monkeypatch. Därför kräver de varken root
+eller nätverk.*
+
 ### Utdata
 
-Alla verktyg visar sin hjälp med `--help`.
+Alla verktyg visar sin hjälp med `--help`. Resultat och varningar skrivs
+ut i terminalen. Mini-Wireshark kan även spara sin utskrift till en fil
+med `--fil`.
 
-
-Varningar och resultat skrivs ut i terminalen.
+Förutsägelser, resultat och skärmbilder från Wireshark för varje del finns
+i `anteckningar.md`, med bilderna i mappen `bilder/`.
 
 ## Antaganden
 
 - Labbnätet är byggt med `bygg-labbnat.sh` innan verktygen körs.
 - `kanda-nat1.txt` och `kanda-nat2.txt` matchar de fasta MAC-adresserna i byggskriptet.
 - Varnaren upptäcker ARP-förfalskning men stoppar den inte.
+- Handskakningen kräver nft-regeln i klient1. Regeln stoppar även
+  `--avslut rst`, eftersom den kastar alla utgående RST.
+- En brandvägg som svarar med `reject with tcp reset` får en filtrerad
+  port att se stängd ut. Handskakningen kan inte skilja dem åt.
+- Svarstiderna från minping.py och mintraceroute.py är högre än med Linux
+  egna verktyg, eftersom Scapy lägger till tid runt varje paket.
+- Mini-Wireshark avkodar bara IPv4. Andra Ethernet-typer, som ARP och
+  IPv6, visas med sin typ men avkodas inte.

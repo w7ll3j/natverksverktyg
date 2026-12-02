@@ -15,7 +15,8 @@ import argparse
 import random
 import time
 
-from scapy.all import IP, TCP, AsyncSniffer, Packet, Raw, send, sr1
+from scapy.layers.inet import IP, TCP
+from scapy.all import AsyncSniffer, Packet, Raw, send, sr1
 
 
 def visa(paket: Packet) -> None:
@@ -270,6 +271,7 @@ if __name__ == "__main__":
     print(f"\nPort {args.port} på {args.mal} är {status}.")
 
     if status == "öppen":
+        assert nasta_seq is not None and nasta_ack is not None
         if args.get:
             svar = hamta_sida(
                 mal=args.mal,

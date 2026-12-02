@@ -6,7 +6,7 @@ inget paket skickas ut i nätet och ingen root behövs.
 """
 
 import pytest
-from scapy.all import ARP, Ether
+from scapy.layers.l2 import ARP, Ether
 
 import arpskanner
 

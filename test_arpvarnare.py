@@ -12,7 +12,8 @@ Testerna körs med pytest.
 from pathlib import Path
 
 import pytest
-from scapy.all import ARP, Ether, Packet
+from scapy.layers.l2 import ARP, Ether
+from scapy.all import Packet
 
 import arpvarnare
 from arpvarnare import hantera_paket, kontrollera_mot_lista, las_kanda
@@ -59,7 +60,7 @@ class TestHanteraPaket:
         assert "10.0.1.200 bytte MAC" in utskrift
 
     def test_mac_med_flera_ip_ger_varning(
-        self, capsys: pytest.CaptureFixtre[str]
+        self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Kontrollera att en MAC-adress med en ny IP-adress ger en varning."""
         hantera_paket(paket("10.0.1.201", "02:00:00:00:00:03"))
@@ -68,7 +69,7 @@ class TestHanteraPaket:
         assert "påstår sig även vara 10.0.1.202" in utskrift
 
     def test_samma_par_tva_ganger_ger_ingen_varning(
-        self, capsys: pytest.CapturFixture[str]
+        self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Kontrollera att samma IP-MAC-par två gånger inte ger någon varning."""
         hantera_paket(paket("10.0.1.203", "02:00:00:00:00:04"))

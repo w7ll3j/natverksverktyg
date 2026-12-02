@@ -15,7 +15,8 @@ tillstånd att testa.
 
 import argparse
 
-from scapy.all import ARP, Packet, sniff
+from scapy.layers.l2 import ARP
+from scapy.all import Packet, sniff
 
 # Vad varnaren hittils har sett.
 ip_till_mac: dict[str, str] = {}

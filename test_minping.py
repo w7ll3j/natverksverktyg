@@ -5,7 +5,7 @@ så inget paket skickas ut i nätet och ingen root behövs.
 """
 
 import pytest
-from scapy.all import ICMP, IP
+from scapy.layers.inet import ICMP, IP
 
 import minping
 

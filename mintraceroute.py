@@ -18,7 +18,8 @@ import time
 
 logging.getLogger("scapy.runtime").setLevel(logging.ERROR)
 
-from scapy.all import ICMP, IP, sr1
+from scapy.layers.inet import ICMP, IP
+from scapy.all import sr1
 
 
 def skicka_med_ttl(mal: str, ttl: int, timeout: float) -> tuple[str, int, float] | None:

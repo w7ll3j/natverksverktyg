@@ -12,10 +12,12 @@ tillstånd att testa.
 """
 
 import argparse
+from collections.abc import Sequence
 import os
 import time
 
-from scapy.all import ICMP, IP, Raw, sr1
+from scapy.layers.inet import ICMP, IP
+from scapy.all import Raw, sr1
 
 
 def skicka_ping(
@@ -47,7 +49,7 @@ def skicka_ping(
     return (slut - start) * 1000
 
 
-def skriv_statistik(mal: str, tider: list[float | None]) -> None:
+def skriv_statistik(mal: str, tider: Sequence[float | None]) -> None:
     """Skriv ut en sammanfattning av alla pingar.
 
     Visar skickade, mottagna och förlorade pingar med förlust i procent.

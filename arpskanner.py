@@ -13,7 +13,8 @@ tillstånd att testa.
 
 import argparse
 
-from scapy.all import ARP, Ether, get_if_addr, get_if_hwaddr, srp
+from scapy.layers.l2 import ARP, Ether
+from scapy.all import get_if_addr, get_if_hwaddr, srp
 
 from subnat import (
     broadcast,

@@ -5,7 +5,7 @@ så inget paket skickas ut i nätet och ingen root behövs.
 """
 
 import pytest
-from scapy.all import ICMP, IP
+from scapy.layers.inet import ICMP, IP
 
 import mintraceroute
 
@@ -28,7 +28,9 @@ class TestSkickaMedTtl:
         svar = IP(src="10.0.1.1") / ICMP(type=11)
         monkeypatch.setattr(mintraceroute, "sr1", lambda *args, **kwargs: svar)
 
-        adress, typ, tid = mintraceroute.skicka_med_ttl("10.0.2.10", ttl=1, timeout=1)
+        resultat = mintraceroute.skicka_med_ttl("10.0.2.10", ttl=1, timeout=1)
+        assert resultat is not None
+        adress, typ, tid = resultat
 
         assert adress == "10.0.1.1"
         assert typ == 11
@@ -39,7 +41,9 @@ class TestSkickaMedTtl:
         svar = IP(src="10.0.2.10") / ICMP(type=0)
         monkeypatch.setattr(mintraceroute, "sr1", lambda *args, **kwargs: svar)
 
-        adress, typ, tid = mintraceroute.skicka_med_ttl("10.0.2.10", ttl=2, timeout=1)
+        resultat = mintraceroute.skicka_med_ttl("10.0.2.10", ttl=2, timeout=1)
+        assert resultat is not None
+        adress, typ, tid = resultat
 
         assert adress == "10.0.2.10"
         assert typ == 0
@@ -50,7 +54,9 @@ class TestSkickaMedTtl:
         svar = IP(src="10.0.1.1") / ICMP(type=3)
         monkeypatch.setattr(mintraceroute, "sr1", lambda *args, **kwargs: svar)
 
-        adress, typ, _tid = mintraceroute.skicka_med_ttl("10.0.2.99", ttl=2, timeout=1)
+        resultat = mintraceroute.skicka_med_ttl("10.0.2.99", ttl=2, timeout=1)
+        assert resultat is not None
+        adress, typ, _tid = resultat
 
         assert adress == "10.0.1.1"
         assert typ == 3

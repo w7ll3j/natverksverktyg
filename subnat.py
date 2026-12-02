@@ -199,7 +199,9 @@ if __name__ == "__main__":
     nat = natadress(ip_tal, mask)
 
     bc = broadcast(nat, mask)
-    nat_visa, bc_visa = nat, bc
+
+    nat_visa: int | None = nat
+    bc_visa: int | None =  bc
 
     if prefix == 32:
         forsta, sista = nat, nat
