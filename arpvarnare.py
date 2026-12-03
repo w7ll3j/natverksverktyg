@@ -9,16 +9,15 @@ Inspection i en switch. Varnaren upptäcker förfalskning men stoppar den
 inte.
 
 Del 2B i projektet natverksverktyg. Kräver root och körs i ett namespace
-i labbnätet. Får bara användas i nät som du äger eller har skriftligt
-tillstånd att testa.
+i labbnätet. Får bara användas i nät som du äger eller har tillstånd att testa.
 """
 
 import argparse
 
+from scapy.all import Packet, get_if_list, sniff
 from scapy.layers.l2 import ARP
-from scapy.all import Packet, sniff
 
-# Vad varnaren hittils har sett.
+# Vad varnaren hittills har sett.
 ip_till_mac: dict[str, str] = {}
 mac_till_ip: dict[str, set[str]] = {}
 finns: set[tuple[str, str]] = set()
@@ -66,10 +65,15 @@ def las_kanda(filnamn: str) -> dict[str, str]:
     """
     kanda = {}
     with open(filnamn) as fil:
-        for rad in fil:
+        for nummer, rad in enumerate(fil, start=1):
             if not rad.strip():
                 continue
-            ip, mac = rad.split()
+            delar = rad.split()
+            if len(delar) != 2:
+                raise ValueError(
+                    f"rad {nummer} ska ha en IP- och MAC-adress, inte {len(delar)} delar"
+                )
+            ip, mac = delar
             kanda[ip] = mac
     return kanda
 
@@ -107,10 +111,26 @@ if __name__ == "__main__":
         "--iface", default="k1-eth0", help="nätverkskort (standard: k1-eth0)"
     )
     parser.add_argument("--kanda", help="fil med tillåtna 'IP MAC'-par (DAI-läge)")
+
     args = parser.parse_args()
 
+    tillgangliga = get_if_list()
+    if args.iface not in tillgangliga:
+        parser.error(
+            f"nätverkskortet '{args.iface}' finns inte "
+            f"(tillgängliga: {', '.join(tillgangliga)})"
+        )
+
     if args.kanda:
-        kanda = las_kanda(args.kanda)
+        try:
+            kanda = las_kanda(args.kanda)
+        except FileNotFoundError:
+            parser.error(f"filen '{args.kanda}' finns inte")
+        except PermissionError:
+            parser.error(f"filen '{args.kanda}' går inte att läsa")
+        except ValueError as fel:
+            parser.error(f"fel format i '{args.kanda}': {fel}")
+
         print(
             f"\nDAI-läge: jämför mot {args.kanda} på {args.iface} . . . (Ctrl+C för att avsluta)"
         )

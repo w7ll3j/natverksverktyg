@@ -18,8 +18,8 @@ import time
 
 logging.getLogger("scapy.runtime").setLevel(logging.ERROR)
 
-from scapy.layers.inet import ICMP, IP
 from scapy.all import sr1
+from scapy.layers.inet import ICMP, IP
 
 
 def skicka_med_ttl(mal: str, ttl: int, timeout: float) -> tuple[str, int, float] | None:
@@ -68,6 +68,15 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
+
+    if args.timeout <= 0:
+        parser.error("--timeout måste vara större än 0")
+
+    if args.max_stjarnor < 1:
+        parser.error("--max-stjarnor måste vara minst 1")
+
+    if not 1 <= args.max_hopp <= 255:
+        parser.error("--max-hopp måste vara mellan 1 och 255")
 
     print(f"\nTraceroute till {args.mal}, högst {args.max_hopp} hopp:")
 

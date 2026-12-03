@@ -6,7 +6,7 @@ värd samt antal värdar för en adress med prefix, till exempel
 räknas fram med bitoperationer. Med --dela delas ett nät upp i
 lika stora delnät.
 
-Funktionerna används också av arpskanner.py och arpvarnare.py och miniwireshark.py
+Funktionerna används också av arpskanner.py, arpvarnare.py och miniwireshark.py
 för att räkna med och visa IP-adresser.
 
 Del 1 i projektet natverksverktyg.
@@ -89,7 +89,8 @@ def visa(tal: int | None) -> str:
 
     tal: adressen, eller None om den inte finns.
 
-    Returnerar adressen i punktform, eller "-"."""
+    Returnerar adressen i punktform, eller "-".
+    """
     if tal is None:
         return "-"
     return tal_till_ip(tal)
@@ -201,7 +202,7 @@ if __name__ == "__main__":
     bc = broadcast(nat, mask)
 
     nat_visa: int | None = nat
-    bc_visa: int | None =  bc
+    bc_visa: int | None = bc
 
     if prefix == 32:
         forsta, sista = nat, nat
@@ -221,7 +222,7 @@ if __name__ == "__main__":
     print(f"{'Sista värd:':<14}{tal_till_ip(sista)}")
     print(f"{'Antal värdar:':<14}{antal}")
 
-    if args.dela:
+    if args.dela is not None:
         try:
             nytt_prefix, delnat = dela_upp(nat, prefix, args.dela)
         except ValueError as fel:

@@ -51,6 +51,7 @@ sudo eller ett namespace.*
 ```bash
 sudo ip netns exec klient1 .venv/bin/python arpskanner.py 10.0.1.0/24
 sudo ip netns exec router .venv/bin/python arpskanner.py 10.0.1.0/24 --iface r-eth1
+sudo ip netns exec klient1 .venv/bin/python arpskanner.py 10.0.1.0/24 --timeout 1
 ```
 
 *Skickar en ARP-förfrågan till varje värdadress i nätet och listar IP- och

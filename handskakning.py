@@ -15,8 +15,8 @@ import argparse
 import random
 import time
 
-from scapy.layers.inet import IP, TCP
 from scapy.all import AsyncSniffer, Packet, Raw, send, sr1
+from scapy.layers.inet import IP, TCP
 
 
 def visa(paket: Packet) -> None:
@@ -260,6 +260,12 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
+
+    if not 1 <= args.port <= 65535:
+        parser.error("port måste vara mellan 1 och 65535")
+
+    if args.timeout <= 0:
+        parser.error("--timeout måste vara större än 0")
 
     sport = random.randint(40000, 60000)
     print(f"\nAnsluter till {args.mal}:{args.port} från port {sport}:")

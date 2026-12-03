@@ -10,8 +10,8 @@ root behövs.
 from typing import ClassVar
 
 import pytest
-from scapy.layers.inet import ICMP, IP, TCP
 from scapy.all import Packet, Raw
+from scapy.layers.inet import ICMP, IP, TCP
 
 import handskakning
 

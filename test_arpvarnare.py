@@ -12,8 +12,8 @@ Testerna körs med pytest.
 from pathlib import Path
 
 import pytest
-from scapy.layers.l2 import ARP, Ether
 from scapy.all import Packet
+from scapy.layers.l2 import ARP, Ether
 
 import arpvarnare
 from arpvarnare import hantera_paket, kontrollera_mot_lista, las_kanda

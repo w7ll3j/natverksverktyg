@@ -12,12 +12,12 @@ tillstånd att testa.
 """
 
 import argparse
-from collections.abc import Sequence
 import os
 import time
+from collections.abc import Sequence
 
-from scapy.layers.inet import ICMP, IP
 from scapy.all import Raw, sr1
+from scapy.layers.inet import ICMP, IP
 
 
 def skicka_ping(
@@ -96,6 +96,11 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
+
+    if not 0 <= args.s <= 65507:
+        parser.error("-s måste vara mellan 0 och 65507 byte.")
+    if args.timeout <= 0:
+        parser.error("--timeout måste vara större än 0.")
 
     if args.c < 1:
         parser.error("Antalet pingar (-c) måste vara minst 1")
