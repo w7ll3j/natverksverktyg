@@ -8,7 +8,7 @@ avbryts om målet inte kan nås (destination unreachable), eller efter ett
 valbart antal hopp i rad utan svar.
 
 Del 3B i projektet natverksverktyg. Kräver root och körs i ett namespace
-i labbnätet. Får bara användas i nät som du äger eller har skriftligt
+i labbnätet. Får bara användas i nät som du äger eller har
 tillstånd att testa.
 """
 

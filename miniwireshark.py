@@ -2,21 +2,22 @@
 
 Programmet lyssnar på ett nätverkskort med Scapys sniff, gör om varje
 paket till råa bytes och avkodar sedan Ethernet, IPv4, ICMP, TCP och UDP
-med egna funktioner och modulen struct. Varje paket skrivs ut på en rad,
+med egna funktioner och modulen struct. För DNS-frågor på port 53
+avkodas även namnet som slås upp. Varje paket skrivs ut på en rad,
 ungefär som Wiresharks paketlista. Okända protokoll skrivs ut som
 "okänt protokoll" utan att programmet avbryts.
 
 Använder tal_till_ip från subnat.py för att visa IP-adresserna.
 
-Del 5 i projektet natverksverktyg. Får bara användas i nät som du äger
-eller har skriftligt tillstånd att testa.
+Del 5 i projektet natverksverktyg. Kräver root och körs i ett namespace
+i labbnätet. Får bara användas i nät som du äger eller har tillstånd att testa.
 """
 
 import argparse
 import struct
 from contextlib import redirect_stdout
 
-from scapy.all import Packet, raw, sniff
+from scapy.all import Packet, get_if_list, raw, sniff
 
 from subnat import tal_till_ip
 
@@ -139,6 +140,34 @@ def avkoda_tcp(data: bytes) -> tuple[int, int, int, int, str, bytes]:
     return kallport, malport, seq, ack, flaggor, resten
 
 
+def avkoda_dns_namn(data: bytes) -> str:
+    """Avkoda namnet i en DNS-fråga.
+
+    Namnet börjar direkt efter DNS-huvudet, som alltid är 12 byte. Det
+    lagras inte med punkter, utan som etiketter: först en byte med
+    etikettens längd, sedan så många tecken. Namnet slutar med en byte
+    med längden 0. Till exempel lagras "iths.se" som 04 i t h s 02 s e 00.
+
+    data: DNS-meddelandet, alltså resten från avkoda_udp.
+
+    Returnerar namnet med punkter mellan etiketterna, t.ex. "iths.se".
+    """
+    etiketter = []
+    # namnet börjar efter DNS-huvudet
+    position = 12
+
+    while True:
+        langd = data[position]
+        if langd == 0:
+            break
+        position += 1
+        etikett = data[position : position + langd]
+        etiketter.append(etikett.decode(errors="replace"))
+        position += langd
+
+    return ".".join(etiketter)
+
+
 def visa_ethernet(mottagare: str, avsandare: str, typ: int) -> None:
     """Skriv ut Ethernet-rubrikens fält, ett per rad.
 
@@ -238,6 +267,17 @@ def visa_udp(kallport: int, malport: int, langd: int, kontrollsumma: int) -> Non
     print(f"    {'Kontrollsumma:':<15}{kontrollsumma}")
 
 
+def visa_dns(namn: str) -> None:
+    """Skriv ut namnet i en DNS-fråga.
+
+    namn: namnet som slås upp, t.ex. "iths.se".
+
+    Returnerar inget.
+    """
+    print("DNS")
+    print(f"    {'Namn:':<15}{namn}")
+
+
 def hantera(paket: Packet, detalj: bool = False) -> None:
     """Avkoda ett fångat paket och skriv ut det.
 
@@ -246,6 +286,9 @@ def hantera(paket: Packet, detalj: bool = False) -> None:
     paket som inte är IPv4, eller som har ett annat protokoll än ICMP,
     TCP eller UDP, skrivs ut som okänt protokoll. I detaljläget skrivs
     varje känt lager ut med alla fält, och okända lager hoppas över.
+    För UDP-paket till eller från port 53 skrivs även namnet i
+    DNS-frågan ut. Paket som är för korta för sina rubriker skrivs ut som trasiga, utan att
+    programmet avbryts.
 
     paket: paketet som sniff har fångat.
     detalj: om alla fält ska skrivas ut per lager i stället för en rad.
@@ -253,47 +296,62 @@ def hantera(paket: Packet, detalj: bool = False) -> None:
     Returnerar inget.
     """
     data = raw(paket)
-    mottagare, avsandare, typ, resten = avkoda_ethernet(data)
 
-    if detalj:
-        print("-" * 32)
-        visa_ethernet(mottagare, avsandare, typ)
+    try:
+        mottagare, avsandare, typ, resten = avkoda_ethernet(data)
 
-    if typ != 0x0800:
-        if not detalj:
-            print(f"{ETHER_TYPER.get(typ, 'okänt protokoll')} (0x{typ:04x})")
-        return
-
-    version, rubrik_langd, ttl, protokollnummer, kalla, mal, resten = avkoda_ipv4(
-        resten
-    )
-
-    if detalj:
-        visa_ipv4(version, rubrik_langd, ttl, protokollnummer, kalla, mal)
-
-    if protokollnummer == 1:
-        icmp_typ, icmp_kod = avkoda_icmp(resten)
         if detalj:
-            visa_icmp(icmp_typ, icmp_kod)
-        else:
-            namn = ICMP_TYPER.get(icmp_typ, "okänd typ")
-            print(f"{kalla} > {mal}   ICMP   {namn} (typ {icmp_typ}, kod {icmp_kod})")
-    elif protokollnummer == 6:
-        kallport, malport, seq, ack, flaggor, resten = avkoda_tcp(resten)
+            print("-" * 32)
+            visa_ethernet(mottagare, avsandare, typ)
+
+        if typ != 0x0800:
+            if not detalj:
+                print(f"{ETHER_TYPER.get(typ, 'okänt protokoll')} (0x{typ:04x})")
+            return
+
+        version, rubrik_langd, ttl, protokollnummer, kalla, mal, resten = avkoda_ipv4(
+            resten
+        )
+
         if detalj:
-            visa_tcp(kallport, malport, seq, ack, flaggor)
-        else:
-            print(
-                f"{kalla}:{kallport:<5} > {mal}:{malport:<5}   TCP   flags={flaggor:<2}   seq={seq}"
-            )
-    elif protokollnummer == 17:
-        kallport, malport, langd, kontrollsumma, resten = avkoda_udp(resten)
-        if detalj:
-            visa_udp(kallport, malport, langd, kontrollsumma)
-        else:
-            print(f"{kalla}:{kallport:<5} > {mal}:{malport:<5}   UDP   längd={langd}")
-    elif not detalj:
-        print(f"okänt protokoll ({protokollnummer})")
+            visa_ipv4(version, rubrik_langd, ttl, protokollnummer, kalla, mal)
+
+        if protokollnummer == 1:
+            icmp_typ, icmp_kod = avkoda_icmp(resten)
+            if detalj:
+                visa_icmp(icmp_typ, icmp_kod)
+            else:
+                namn = ICMP_TYPER.get(icmp_typ, "okänd typ")
+                print(
+                    f"{kalla} > {mal}   ICMP   {namn} (typ {icmp_typ}, kod {icmp_kod})"
+                )
+        elif protokollnummer == 6:
+            kallport, malport, seq, ack, flaggor, resten = avkoda_tcp(resten)
+            if detalj:
+                visa_tcp(kallport, malport, seq, ack, flaggor)
+            else:
+                print(
+                    f"{kalla}:{kallport:<5} > {mal}:{malport:<5}   TCP   flags={flaggor:<2}   seq={seq}"
+                )
+        elif protokollnummer == 17:
+            kallport, malport, langd, kontrollsumma, resten = avkoda_udp(resten)
+            dns_namn = None
+            if 53 in (kallport, malport):
+                dns_namn = avkoda_dns_namn(resten)
+            if detalj:
+                visa_udp(kallport, malport, langd, kontrollsumma)
+                if dns_namn is not None:
+                    visa_dns(dns_namn)
+            else:
+                dns_text = f"   DNS: {dns_namn}" if dns_namn is not None else ""
+                print(
+                    f"{kalla}:{kallport:<5} > {mal}:{malport:<5}   UDP   längd={langd}{dns_text}"
+                )
+        elif not detalj:
+            print(f"okänt protokoll ({protokollnummer})")
+
+    except struct.error, IndexError:
+        print(f"trasigt paket ({len(data)} byte)")
 
 
 if __name__ == "__main__":
@@ -310,8 +368,19 @@ if __name__ == "__main__":
     parser.add_argument(
         "--detalj", action="store_true", help="visa alla fält per lager"
     )
-    parser.add_argument("--fil", default=0, help="sparar utskrifter i en fil")
+    parser.add_argument("--fil", help="sparar utskrifter i en fil")
+
     args = parser.parse_args()
+
+    tillgangliga = get_if_list()
+    if args.iface not in tillgangliga:
+        parser.error(
+            f"nätverkskortet '{args.iface}' finns inte "
+            f"(tillgängliga: {', '.join(tillgangliga)})"
+        )
+
+    if args.antal < 0:
+        parser.error("--antal kan inte vara negativt")
 
     print(f"Lyssnar på {args.iface}. Avbryt med Ctrl+C.\n")
 
@@ -319,7 +388,11 @@ if __name__ == "__main__":
         print(f"Sparar till {args.fil}...")
 
         # buffering=1 kan göra trafik långsamare, men i detta labb märks det inte.
-        with open(args.fil, "w", buffering=1) as fil, redirect_stdout(fil):
+        try:
+            fil = open(args.fil, "w", buffering=1)  # noqa: SIM115
+        except OSError as fel:
+            parser.error(f"kan inte skriva till '{args.fil}': {fel.strerror}")
+        with fil, redirect_stdout(fil):
             sniff(
                 iface=args.iface,
                 prn=lambda paket: hantera(paket, args.detalj),

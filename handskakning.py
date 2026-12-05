@@ -8,7 +8,7 @@ GET-förfrågan eller stängas med FIN eller RST.
 Del 4 i projektet natverksverktyg. Kräver root och körs i ett namespace
 i labbnätet, med en nft-regel i klient1 som kastar kärnans RST, eftersom
 kärnan annars avbryter anslutningar som Scapy har öppnat. Får bara
-användas i nät som du äger eller har skriftligt tillstånd att testa.
+användas i nät som du äger eller har tillstånd att testa.
 """
 
 import argparse
@@ -58,7 +58,7 @@ def handskaka(
     syn_ack = sr1(syn, timeout=timeout, verbose=False)
 
     if syn_ack is None or not syn_ack.haslayer(TCP):
-        return ("filtrerad", None, None)
+        return "filtrerad", None, None
 
     visa(syn_ack)
 

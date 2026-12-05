@@ -1,4 +1,4 @@
-"""Tester för den egna traceroute i mintraceroute.py
+"""Tester för den egna traceroute i mintraceroute.py.
 
 Testerna byter ut sr1 mot en låtsasfunktion med pytests monkeypatch,
 så inget paket skickas ut i nätet och ingen root behövs.

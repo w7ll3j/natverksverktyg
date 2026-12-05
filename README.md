@@ -72,10 +72,14 @@ sudo ip netns exec klient1 .venv/bin/python arpvarnare.py --kanda kanda-nat1.txt
 ```bash
 sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10
 sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10 -c 10 -s 1000 --timeout 1
+sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10 -c 2 -s 1472 --df
 ```
 
-*`-c` är antal pingar, `-s` storleken på datadelen och `--timeout` hur
-länge varje ping väntar på svar.*
+*`-c` är antal pingar, `-s` storleken på datadelen, `--timeout` hur
+länge varje ping väntar på svar och `--df` sätter flaggan Don't Fragment.
+Med `--df` och ökande `-s` går det att hitta största paketstorleken på
+vägen. Säger en router att paketet är för stort skrivs MTU:n för nästa
+länk ut.*
 
 ### Traceroute (Del 3)
 
@@ -92,7 +96,7 @@ nås, eller efter `--max-stjarnor` hopp i rad utan svar (standard 3).*
 Förbered en gång efter varje bygge av labbnätet:
 
 ```bash
-./forberedelse-del4.sh
+./forbered-del4.sh
 ```
 
 Skriptet lägger in en nft-regel i klient1 med de här raderna:
@@ -132,9 +136,10 @@ sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --d
 sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --fil ping.txt
 ```
 
-*Avkodar Ethernet, IPv4, ICMP, TCP och UDP byte för byte. `--detalj`
-visar alla fält per lager, `--fil` sparar utskriften till en fil och
-`--antal` stannar efter ett visst antal paket.*
+*Avkodar Ethernet, IPv4, ICMP, TCP och UDP byte för byte, och visar
+namnet i DNS-frågor på port 53. `--detalj` visar alla fält per lager,
+`--fil` sparar utskriften till en fil och `--antal` stannar efter ett
+visst antal paket.*
 
 ### Tester
 
@@ -150,7 +155,9 @@ eller nätverk.*
 ### Utdata
 
 Alla verktyg visar sin hjälp med `--help`. Resultat och varningar skrivs
-ut i terminalen. Mini-Wireshark kan även spara sin utskrift till en fil
+ut i terminalen. Felaktig indata, som en port utanför 1–65535 eller ett
+nätverkskort som inte finns, ger ett kort felmeddelande i stället för en
+krasch. Mini-Wireshark kan även spara sin utskrift till en fil
 med `--fil`.
 
 Förutsägelser, resultat och skärmbilder från Wireshark för varje del finns
@@ -169,3 +176,8 @@ i `anteckningar.md`, med bilderna i mappen `bilder/`.
   egna verktyg, eftersom Scapy lägger till tid runt varje paket.
 - Mini-Wireshark avkodar bara IPv4. Andra Ethernet-typer, som ARP och
   IPv6, visas med sin typ men avkodas inte.
+- Mini-Wireshark avkodar bara namnet i DNS-frågan, inte resten av
+  DNS-meddelandet.
+- Med `--df` och en storlek som inte ryms i det egna nätverkskortets MTU
+  skickas paketet inte. Scapy skriver då ut ett eget felmeddelande med en
+  traceback, och pingen räknas som förlorad.

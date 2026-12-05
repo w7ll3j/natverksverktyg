@@ -1,17 +1,24 @@
 """Tester för avkodningsfunktionerna i miniwireshark.py.
 
-Testerna använder påhittade bytes, byggda med bytes.fromhex, i stället
-för riktiga paket. Därför kräver de varken root, nätverk eller sniff.
+Avkodarna testas med påhittade bytes, byggda med bytes.fromhex eller
+skrivna för hand. DNS-namnet och hantera testas med paket som Scapy
+bygger. Inga paket fångas eller skickas, så testerna kräver varken
+root eller nätverk.
 """
 
 import pytest
+from scapy.layers.dns import DNS, DNSQR
+from scapy.layers.inet import IP, UDP
+from scapy.layers.l2 import Ether
 
 from miniwireshark import (
+    avkoda_dns_namn,
     avkoda_ethernet,
     avkoda_icmp,
     avkoda_ipv4,
     avkoda_tcp,
     avkoda_udp,
+    hantera,
     visa_ethernet,
 )
 
@@ -193,6 +200,62 @@ TCP_SYN_ACK = (
     )
     + b"data"
 )
+
+
+class TestDns:
+    """Tester för avkoda_dns_namn och utskriften av DNS-namn i hantera."""
+
+    def test_tva_etiketter(self) -> None:
+        """Kontrollerar att iths.se avkodas med punkt mellan etiketterna."""
+        data = bytes(DNS(qd=DNSQR(qname="iths.se")))
+        assert avkoda_dns_namn(data) == "iths.se"
+
+    def test_tre_etiketter(self) -> None:
+        """Kontrollerar att ett namn med underdomän avkodas helt."""
+        data = bytes(DNS(qd=DNSQR(qname="www.iths.se")))
+        assert avkoda_dns_namn(data) == "www.iths.se"
+
+    def test_en_etikett(self) -> None:
+        """Kontrollerar att ett namn utan punkt avkodas."""
+        data = bytes(DNS(qd=DNSQR(qname="localhost")))
+        assert avkoda_dns_namn(data) == "localhost"
+
+    def test_kodat_for_hand(self) -> None:
+        """Kontrollerar avkodningen mot byte som är skrivna för hand."""
+        data = bytes(12) + b"\x04iths\x02se\x00"
+        assert avkoda_dns_namn(data) == "iths.se"
+
+    def test_kapat_namn(self) -> None:
+        """Kontrollerar att ett namn som tar slut för tidigt ger IndexError."""
+        data = bytes(12) + b"\x04it"
+        with pytest.raises(IndexError):
+            avkoda_dns_namn(data)
+
+    def test_hantera_visar_dns_namn(self, capsys: pytest.CaptureFixture[str]) -> None:
+        """Kontrollerar att en DNS-fråga till port 53 visar namnet på raden."""
+        paket = (
+            Ether()
+            / IP(src="10.0.1.10", dst="10.0.2.10")
+            / UDP(sport=41234, dport=53)
+            / DNS(qd=DNSQR(qname="www.iths.se"))
+        )
+        hantera(paket)
+        utskrift = capsys.readouterr().out
+        assert "DNS: www.iths.se" in utskrift
+
+    def test_hantera_vanlig_udp_utan_dns(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Kontrollerar att UDP till en annan port inte får någon DNS-text."""
+        paket = (
+            Ether()
+            / IP(src="10.0.1.10", dst="10.0.2.10")
+            / UDP(sport=50617, dport=33434)
+        )
+        hantera(paket)
+        utskrift = capsys.readouterr().out
+        assert "UDP" in utskrift
+        assert "DNS" not in utskrift
 
 
 class TestTcp:

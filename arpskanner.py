@@ -7,7 +7,7 @@ med Scapy på Layer 2, eftersom ARP ligger direkt i en Ethernet-ram.
 Värdadresserna räknas fram med funktionerna i subnat.py.
 
 Del 2A i projektet natverksverktyg. Kräver root och körs i ett namespace
-i labbnätet. Får bara användas i nät som du äger.
+i labbnätet. Får bara användas i nät som du äger eller har tillstånd att testa.
 """
 
 import argparse
@@ -81,7 +81,19 @@ if __name__ == "__main__":
         default=2.0,
         help="sekunder att vänta på svar (standard: 2)",
     )
+
     args = parser.parse_args()
+
+    if args.timeout <= 0:
+        parser.error("--timeout måste vara större än 0")
+
+    try:
+        nat_som_skannas = natverk_som_text(args.nat)
+    except ValueError as fel:
+        parser.error(str(fel))
+
+    if not vardadresser(args.nat):
+        parser.error(f"{nat_som_skannas} har inga värdadresser att skanna")
 
     tillgangliga = get_if_list()
     if args.iface not in tillgangliga:
@@ -89,12 +101,16 @@ if __name__ == "__main__":
             f"nätverkskortet '{args.iface}' finns inte "
             f"(tillgängliga: {', '.join(tillgangliga)})"
         )
+
     src_ip = get_if_addr(args.iface)
     src_mac = get_if_hwaddr(args.iface)
-    nat_som_skannas = natverk_som_text(args.nat)
 
     print(f"\nSkannar {nat_som_skannas} från {args.iface}\n({src_ip}, {src_mac})")
     print(34 * "-")
     print(f"{'IP-adress':<16}MAC-adress")
-    for ip, mac in skanna(args.nat, args.iface, args.timeout):
+
+    hittade = skanna(args.nat, args.iface, args.timeout)
+    for ip, mac in hittade:
         print(f"{ip:<16}{mac}")
+    if not hittade:
+        print("Inga enheter svarade.")

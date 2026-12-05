@@ -3,7 +3,7 @@
 Testerna jämför kalkylatorns resultat med Pythons modul ipaddress,
 som används som facit. Tusen slumpade nät testas med ett fast frö,
 så att samma fall körs varje gång, och kantfallen /0, /31 och /32
-testas alltid. Ingen av testerna kräver root eller nätverk.
+testas alltid. Inget av testerna kräver root eller nätverk.
 """
 
 import ipaddress
