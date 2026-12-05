@@ -69,7 +69,8 @@ def skanna(cidr: str, granssnitt: str, timeout: float = 2.0) -> list[tuple[str, 
     return hittade
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten och startar skanningen."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("nat", help="nät att skanna, t.ex. 10.0.1.0/24")
     parser.add_argument(
@@ -114,3 +115,6 @@ if __name__ == "__main__":
         print(f"{ip:<16}{mac}")
     if not hittade:
         print("Inga enheter svarade.")
+
+if __name__ == "__main__":
+    main()
