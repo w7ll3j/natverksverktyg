@@ -18,7 +18,6 @@ import struct
 from contextlib import redirect_stdout
 
 from scapy.all import Packet, get_if_list, raw, sniff
-
 from subnat import tal_till_ip
 
 ICMP_TYPER = {
@@ -354,7 +353,8 @@ def hantera(paket: Packet, detalj: bool = False) -> None:
         print(f"trasigt paket ({len(data)} byte)")
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och fångar paketen."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--iface", required=True, help="nätverkskort att lyssna på, t.ex. k1-eth0"
@@ -408,3 +408,7 @@ if __name__ == "__main__":
             store=False,
             count=args.antal,
         )
+
+
+if __name__ == "__main__":
+    main()

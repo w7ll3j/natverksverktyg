@@ -239,7 +239,8 @@ def hamta_sida(
     return svar
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och gör TCP-handskakningen."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mal", help="IP-adress att ansluta till, t.ex. 10.0.2.10")
     parser.add_argument("port", type=int, help="TCP-port att ansluta till, t.ex. 8080")
@@ -304,3 +305,7 @@ if __name__ == "__main__":
                 stang_med_rst(
                     mal=args.mal, sport=sport, port=args.port, nasta_seq=nasta_seq
                 )
+
+
+if __name__ == "__main__":
+    main()

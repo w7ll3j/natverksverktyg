@@ -48,7 +48,8 @@ def skicka_med_ttl(mal: str, ttl: int, timeout: float) -> tuple[str, int, float]
     return svar[IP].src, svar[ICMP].type, (slut - start) * 1000
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och spårar vägen till målet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mal", help="IP-adress att spåra vägen till, t.ex. 10.0.2.10")
     parser.add_argument(
@@ -103,3 +104,7 @@ if __name__ == "__main__":
                 break
 
     print()
+
+
+if __name__ == "__main__":
+    main()

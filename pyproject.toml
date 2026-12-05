@@ -8,19 +8,6 @@ dependencies = [
     "scapy>=2.8.0",
 ]
 
-[dependency-groups]
-dev = [
-    "mypy>=2.4.1",
-    "pytest>=9.2.0",
-    "ruff>=0.17.6",
-]
-
-[tool.pytest.ini_options]
-pythonpath = ["program"]
-
-[tool.mypy]
-mypy_path = "program"
-
 [project.scripts]
 subnat = "subnat:main"
 arpskanner = "arpskanner:main"
@@ -30,6 +17,13 @@ mintraceroute = "mintraceroute:main"
 handskakning = "handskakning:main"
 miniwireshark = "miniwireshark:main"
 
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -37,3 +31,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 only-include = ["program"]
 sources = ["program"]
+
+[tool.pytest.ini_options]
+pythonpath = ["program"]
+testpaths = ["tests"]
+
+[tool.mypy]
+mypy_path = "program"

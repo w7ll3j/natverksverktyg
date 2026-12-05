@@ -14,6 +14,9 @@ i stället för att bara använda färdiga kommandon.
 uv sync
 ```
 
+`uv sync` installerar även verktygen som kommandon (`subnat`, `minping` med flera) i
+`.venv/bin/`, så att de kan köras utan sökväg till Python-filen.
+
 Kräver Linux (testat i Ubuntu 26.04 i VirtualBox). Verktygen som skickar
 eller lyssnar på paket behöver root och körs i labbnätets namespaces.
 
@@ -22,8 +25,8 @@ eller lyssnar på paket behöver root och körs i labbnätets namespaces.
 ### Labbnätet
 
 ```bash
-./bygg-labbnat.sh
-./riv-labbnat.sh
+./skript/bygg-labbnat.sh
+./skript/riv-labbnat.sh
 ```
 
 Bygger fyra namespaces (klient1, angripare, server, router) och två
@@ -39,8 +42,8 @@ bryggor. Alla nätverkskort får fasta MAC-adresser (`02:00:00:00:NN:HH`).
 ### Subnätkalkylator (Del 1)
 
 ```bash
-uv run subnat.py 192.168.19.133/24
-uv run subnat.py 192.168.19.0/24 --dela 8
+uv run subnat 192.168.19.133/24
+uv run subnat 192.168.19.0/24 --dela 8
 ```
 
 *Programmet räknar bara och rör aldrig nätverket, så det behöver varken
@@ -49,9 +52,9 @@ sudo eller ett namespace.*
 ### ARP-skanner (Del 2)
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python arpskanner.py 10.0.1.0/24
-sudo ip netns exec router .venv/bin/python arpskanner.py 10.0.1.0/24 --iface r-eth1
-sudo ip netns exec klient1 .venv/bin/python arpskanner.py 10.0.1.0/24 --timeout 1
+sudo ip netns exec klient1 .venv/bin/arpskanner 10.0.1.0/24
+sudo ip netns exec router .venv/bin/arpskanner 10.0.1.0/24 --iface r-eth1
+sudo ip netns exec klient1 .venv/bin/arpskanner 10.0.1.0/24 --timeout 1
 ```
 
 *Skickar en ARP-förfrågan till varje värdadress i nätet och listar IP- och
@@ -60,8 +63,8 @@ MAC-adress för dem som svarar.*
 ### ARP-varnare (Del 2)
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python arpvarnare.py
-sudo ip netns exec klient1 .venv/bin/python arpvarnare.py --kanda kanda-nat1.txt
+sudo ip netns exec klient1 .venv/bin/arpvarnare
+sudo ip netns exec klient1 .venv/bin/arpvarnare --kanda data/kanda-nat1.txt
 ```
 
 *Utan `--kanda` lär sig varnaren vilka adresser som hör ihop. Med
@@ -70,9 +73,9 @@ sudo ip netns exec klient1 .venv/bin/python arpvarnare.py --kanda kanda-nat1.txt
 ### Ping (Del 3)
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10
-sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10 -c 10 -s 1000 --timeout 1
-sudo ip netns exec klient1 .venv/bin/python minping.py 10.0.2.10 -c 2 -s 1472 --df
+sudo ip netns exec klient1 .venv/bin/minping 10.0.2.10
+sudo ip netns exec klient1 .venv/bin/minping 10.0.2.10 -c 10 -s 1000 --timeout 1
+sudo ip netns exec klient1 .venv/bin/minping 10.0.2.10 -c 2 -s 1472 --df
 ```
 
 *`-c` är antal pingar, `-s` storleken på datadelen, `--timeout` hur
@@ -84,8 +87,8 @@ länk ut.*
 ### Traceroute (Del 3)
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python mintraceroute.py 10.0.2.10
-sudo ip netns exec klient1 .venv/bin/python mintraceroute.py 10.0.2.99 --timeout 5
+sudo ip netns exec klient1 .venv/bin/mintraceroute 10.0.2.10
+sudo ip netns exec klient1 .venv/bin/mintraceroute 10.0.2.99 --timeout 5
 ```
 
 *Avbryter när målet svarar, när en router meddelar att målet inte kan
@@ -96,7 +99,7 @@ nås, eller efter `--max-stjarnor` hopp i rad utan svar (standard 3).*
 Förbered en gång efter varje bygge av labbnätet:
 
 ```bash
-./forbered-del4.sh
+./skript/forbered-del4.sh
 ```
 
 Skriptet lägger in en nft-regel i klient1 med de här raderna:
@@ -119,9 +122,9 @@ sudo ip netns exec server python3 -m http.server 8080
 Kör handskakningen:
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080
-sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080 --get
-sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080 --avslut rst
+sudo ip netns exec klient1 .venv/bin/handskakning 10.0.2.10 8080
+sudo ip netns exec klient1 .venv/bin/handskakning 10.0.2.10 8080 --get
+sudo ip netns exec klient1 .venv/bin/handskakning 10.0.2.10 8080 --avslut rst
 ```
 
 *Klassificerar porten som öppen, stängd eller filtrerad. `--get` hämtar
@@ -131,9 +134,9 @@ anslutningen stängs med FIN eller RST.*
 ### Mini-Wireshark (Del 5)
 
 ```bash
-sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0
-sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --detalj
-sudo ip netns exec klient1 .venv/bin/python miniwireshark.py --iface k1-eth0 --fil ping.txt
+sudo ip netns exec klient1 .venv/bin/miniwireshark --iface k1-eth0
+sudo ip netns exec klient1 .venv/bin/miniwireshark --iface k1-eth0 --detalj
+sudo ip netns exec klient1 .venv/bin/miniwireshark --iface k1-eth0 --fil ping.txt
 ```
 
 *Avkodar Ethernet, IPv4, ICMP, TCP och UDP byte för byte, och visar
@@ -165,8 +168,8 @@ i `anteckningar.md`, med bilderna i mappen `bilder/`.
 
 ## Antaganden
 
-- Labbnätet är byggt med `bygg-labbnat.sh` innan verktygen körs.
-- `kanda-nat1.txt` och `kanda-nat2.txt` matchar de fasta MAC-adresserna i byggskriptet.
+- Labbnätet är byggt med `skript/bygg-labbnat.sh` innan verktygen körs.
+- `data/kanda-nat1.txt` och `data/kanda-nat2.txt` matchar de fasta MAC-adresserna i byggskriptet.
 - Varnaren upptäcker ARP-förfalskning men stoppar den inte.
 - Handskakningen kräver nft-regeln i klient1. Regeln stoppar även
   `--avslut rst`, eftersom den kastar alla utgående RST.

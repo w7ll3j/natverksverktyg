@@ -9,12 +9,11 @@ varandra.
 
 from pathlib import Path
 
+import arpvarnare
 import pytest
+from arpvarnare import hantera_paket, kontrollera_mot_lista, las_kanda
 from scapy.all import Packet
 from scapy.layers.l2 import ARP, Ether
-
-import arpvarnare
-from arpvarnare import hantera_paket, kontrollera_mot_lista, las_kanda
 
 KANDA = {"10.0.1.1": "02:00:00:00:00:01"}
 

@@ -14,7 +14,6 @@ import argparse
 
 from scapy.all import get_if_addr, get_if_hwaddr, get_if_list, srp
 from scapy.layers.l2 import ARP, Ether
-
 from subnat import (
     broadcast,
     ip_till_tal,
@@ -115,6 +114,7 @@ def main() -> None:
         print(f"{ip:<16}{mac}")
     if not hittade:
         print("Inga enheter svarade.")
+
 
 if __name__ == "__main__":
     main()

@@ -5,10 +5,9 @@ skanna byts srp ut mot en låtsasfunktion med pytests monkeypatch, så
 inget paket skickas ut i nätet och ingen root behövs.
 """
 
+import arpskanner
 import pytest
 from scapy.layers.l2 import ARP, Ether
-
-import arpskanner
 
 SVAR_FRAN_ROUTER = Ether() / ARP(op=2, psrc="10.0.1.1", hwsrc="02:00:00:00:01:01")
 SVAR_FRAN_ANGRIPARE = Ether() / ARP(op=2, psrc="10.0.1.66", hwsrc="02:00:00:00:01:66")

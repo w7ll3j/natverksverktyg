@@ -81,10 +81,10 @@ ska gälla punkt-till-punkt behövs inte dessa två och blir därför onödiga.
 försvinner till broadcast- och nätadresserna.
 200 länkar med /31 ger 400 adresser, vilket är exakta antalet IP-adresser som behövs.
 Företagets tillgängliga IPv4-adressutrymme kan därför användas betydligt sparsammare,
-vilket spelar roll eftersom det finns ett begränsat antal IPv4-adresser, så det måste räcka 
+vilket spelar roll eftersom det finns ett begränsat antal IPv4-adresser, så det måste räcka till
 dagens behov och framtida expansion.
 
-Att använda olika stora subnät i samma adressblock efter behov, t.ex. /31 för routerlänkar 
+Att använda olika stora subnät i samma adressblock efter behov, t.ex. /31 för routerlänkar
 och /24 för en stor avdelning, kallas VLSM (Variable Length Subnet Masking).
 
 ---
@@ -131,7 +131,7 @@ Första försöket fick inget svar: jag hade skrivit broadcast-adressen med bind
 En dator tror på ett ARP-svar utan att kolla vem som skickade det,
 och uppdaterar sin ARP-tabell även om den aldrig frågade. Därför är DAI (Dynamic ARP Inspection)
 viktigt, som kontrollerar ARP-paket mot en betrodd databas. Min varnare härmar det med
-två filer, men kan bara upptäcka, inte stoppa.
+två filer.
 
 ### Reflektion: upptäcka eller stoppa?
 
@@ -274,7 +274,6 @@ sudo ip netns exec klient1 ping -M do -s 1373 -c 1 10.0.2.10
 - -M do sätter DF. -s är datadelens storlek.
 - 1372 byte gick fram.
 - 1373 byte svarade med Frag needed and DF set. Routern svarade med ICMP-typ 3 och kod 4.
-- Detta bekräftar min teori om att 28 bytes upptas av ICMP- samt IPv4-huvudet.
 
 ![ICMP Fragmentation needed i Wireshark](bilder/del3-frag-needed.png)
 
@@ -290,7 +289,7 @@ sudo ip netns exec klient1 ping -M do -s 1373 -c 1 10.0.2.10
 - Första gången svarade routern med ICMP typ 3, kod 4 (Fragmentation needed), eftersom
   vägen hade en lägre MTU än paketets storlek och DF var satt. Linux sparar då MTU:n i
   sin PMTU-cache. Kör man samma kommando igen känner Linux redan till att vägen har
-  en lägre MTU, och stoppar paketet lokalt med "Message too long". Paketet skickas inte, 
+  en lägre MTU, och stoppar paketet lokalt med "Message too long". Paketet skickas inte,
   och därför syns inget i Wireshark. Minnet går ut efter cirka 10 minuter, och
   kan rensas med ip route flush cache.
 - minping.py fick routerns svar "Fragmentering behövs men DF är satt" varje gång, eftersom
@@ -301,14 +300,11 @@ sudo ip netns exec klient1 ping -M do -s 1373 -c 1 10.0.2.10
   rymdes inte i klient1:s eget kort (MTU 1500). I Wireshark såg jag att paketen delades
   upp i fragment och att servern satte ihop dem. Det var Scapy som fragmenterade paketen
   automatiskt, så jag stängde av det med `conf.auto_fragment = False` när
-  --df används.
+  --df används. Utan att titta i Wireshark hade jag dragit fel slutsats.
 - -s 1473 --df når aldrig routern, eftersom paketet först måste passera klient1:s eget
   nätverkskort. MTU är 1500, och paketet är sammanlagt 1473 + 28 = 1501 byte, så klient1
   säger själv ifrån med ett lokalt fel (Message too long). Routern ser aldrig paketet
   och kan inte svara.
-- Verktyget man använder för att undersöka något kan påverka resultatet.
-  Jag ville mäta största paketstorleken som går fram med DF, men Scapy delade själv upp
-  paketen. Utan att titta i Wireshark hade jag dragit fel slutsats.
 - Scapys felmeddelande vid för stora paket: jag har valt att låta det vara så utan en
   "finare" utskrift.
 
@@ -317,7 +313,7 @@ sudo ip netns exec klient1 ping -M do -s 1373 -c 1 10.0.2.10
 - Förutsägelse 1 stämde: 1372 byte gick fram och 1373 byte inte. De 28 byten för
   IPv4- och ICMP-huvudet måste rymmas inom MTU:n, så datadelen får vara högst MTU - 28.
 - Förutsägelse 2 stämde delvis. ICMP typ 3, kod 4 var rätt, men det var routern som
-  svarade, inte servern. Paketet kom aldrig fram till servern, eftersom det stoppades 
+  svarade, inte servern. Paketet kom aldrig fram till servern, eftersom det stoppades
   vid routerns kort.
 
 #### Koppling till VPN och tunnlar
@@ -445,7 +441,6 @@ sudo ip netns exec server nft add rule inet labb in tcp dport 9090 drop
 
 ### Problem och lärdomar
 
-- Kärnan skickade RST och förstörde handskakningen, löst med nft-regeln.
 - AsyncSniffer i Scapy 2.8 tar ingen timeout i konstruktorn.
   `join(timeout=...)` behövs, samt att kontrollera `.running` före `stop()`.
 - Utan den tomma raden i HTTP-förfrågan svarar servern aldrig.
@@ -564,7 +559,7 @@ Klientens seq ökade med 1 efter SYN och med antalet byte i förfrågan efter GE
 - try/except ska endast omfatta den kod som kan orsaka just det fel man vill fånga.
   Om filen för --fil öppnas inuti samma try som with så fångas både fel från with open() och från sniff().
   Om jag kör programmet utan sudo så hade sniff() kastat PermissionError, som är en sorts OSError,
-  och "kan inte skriva till "abc.txt' hade printats. Meddelandet säger att filet är problemet, fast 
+  och "kan inte skriva till abc.txt" hade skrivits ut. Meddelandet säger att filen är problemet, fast
   det egentligen var avlyssningen som saknade behörighet.
 
 ### Utmaning: avkoda namnet i en DNS-fråga
@@ -591,7 +586,7 @@ tecken:   ·   i  t  h  s   ·   s  e   ·
 DNS skickar namnet utan punkter. Varje del (etikett) har i stället en byte framför sig
 som anger hur många tecken som kommer: 04 före iths och 02 före se. Med www.iths.se blev
 det tre längdbyte: 03, 04 och 02. Namnet slutar med 00, en etikett med längden 0, som är
-roten. Längdbyten är inga giltiga bokstäver, så Wireshark visar dem som en mittenpunkt  i bytepanelen.
+roten. Längdbyten är inga giltiga bokstäver, så Wireshark visar dem som en mittenpunkt i bytepanelen.
 
 ![Namnet i Wiresharks bytepanel](bilder/del5-dns-namn.png)
 
@@ -716,7 +711,7 @@ testa.
 Ett paket blir logiskt när man känner till strukturen. Ett TCP-paket består av tre
 lager som ligger inuti varandra: Ethernet ytterst, sedan IPv4 och innerst TCP. Jag körde:
 
-    sudo ip netns exec klient1 .venv/bin/python handskakning.py 10.0.2.10 8080
+    sudo ip netns exec klient1 .venv/bin/handskakning 10.0.2.10 8080
 
 och läste av paketen med miniwireshark i detaljläget.
 
@@ -765,7 +760,7 @@ SYN" (ACK), och "här är mitt eget SYN, med mitt eget startnummer".
         Ack:           639335523
         Flaggor:       SA
 
-- **Ethernet:** mottagaren är klient1. Avsändaren är **routern** (02:00:00:00:01:01),
+- **Ethernet:** avsändaren är **routern** (02:00:00:00:01:01),
   inte servern (som har 02:00:00:00:02:10). MAC-adresser gäller bara på en länk:
   routern tog emot paketet från servern i nät 2 och skickade det vidare i nät 1 med
   sin egen MAC-adress som avsändare.
@@ -777,7 +772,6 @@ SYN" (ACK), och "här är mitt eget SYN, med mitt eget startnummer".
   - Ack 639335523: klient1:s seq + 1. Ack betyder "nästa byte jag väntar på från dig".
     Ett SYN räknas som en byte, så efter klient1:s SYN med seq 639335522 väntar servern
     på 639335523.
-  - Flaggor SA: SYN-ACK.
 
 **Paket 3: ACK från klient1**
 
@@ -792,10 +786,9 @@ startnummer, och anslutningen är öppen.
 En dator tror på ett ARP-svar utan att kontrollera vem som skickade det, och uppdaterar
 sin ARP-tabell även om den aldrig frågade. En angripare kan därför skicka falska svar
 som säger att routerns IP-adress har angriparens MAC-adress. Då går klientens trafik
-till angriparen i stället för till routern (man-in-the-middle). Min arpvarnare kan
-upptäcka det, men inte stoppa det, eftersom den ser paketen först när de redan har
-kommit fram. Skyddet är Dynamic ARP Inspection på switchen, som jämför ARP-paketen mot
-en tabell över giltiga IP-MAC-par och kastar dem som inte stämmer.
+till angriparen i stället för till routern (man-in-the-middle). Skyddet är Dynamic ARP
+Inspection på switchen, som jämför ARP-paketen mot en tabell över giltiga IP-MAC-par
+och kastar dem som inte stämmer.
 
 **DHCP: falsk DHCP-server**
 
@@ -828,6 +821,4 @@ för ARP och DHCP.
 
 - miniwireshark.py: eventuellt `--filter` (BPF) för att slippa IPv6-trafiken
 - Eventuellt: pcap-sparning i miniwireshark.py
-- Publicera repot på GitHub, och lägg upp projektet i portfolion
 - Bonus A (DHCP) och Bonus B (nätverksautomation)
-

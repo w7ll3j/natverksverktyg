@@ -183,7 +183,8 @@ def natverk_som_text(cidr: str) -> str:
     return f"{tal_till_ip(nat)}/{prefix}"
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och räknar ut subnätet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ip", help="IP med prefix, t.ex. 192.168.19.133/24")
     parser.add_argument(
@@ -230,3 +231,7 @@ if __name__ == "__main__":
         print(f"\nDelat i {args.dela} delar (/{nytt_prefix}):")
         for start in delnat:
             print(f"{tal_till_ip(start)}/{nytt_prefix}")
+
+
+if __name__ == "__main__":
+    main()

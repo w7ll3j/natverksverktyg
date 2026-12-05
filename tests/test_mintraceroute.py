@@ -4,10 +4,9 @@ Testerna byter ut sr1 mot en låtsasfunktion med pytests monkeypatch,
 så inget paket skickas ut i nätet och ingen root behövs.
 """
 
+import mintraceroute
 import pytest
 from scapy.layers.inet import ICMP, IP
-
-import mintraceroute
 
 
 class TestSkickaMedTtl:

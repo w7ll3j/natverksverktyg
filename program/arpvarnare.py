@@ -105,7 +105,8 @@ def kontrollera_mot_lista(paket: Packet, kanda: dict[str, str]) -> None:
         finns.add(nyckel)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och bevakar ARP-trafiken."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--iface", default="k1-eth0", help="nätverkskort (standard: k1-eth0)"
@@ -143,3 +144,7 @@ if __name__ == "__main__":
     else:
         print(f"\nLyssnar efter ARP på {args.iface} . . . (Ctrl+C för att avsluta)")
         sniff(prn=hantera_paket, filter="arp", iface=args.iface, store=False)
+
+
+if __name__ == "__main__":
+    main()

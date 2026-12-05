@@ -9,11 +9,10 @@ root behövs.
 
 from typing import ClassVar
 
+import handskakning
 import pytest
 from scapy.all import Packet, Raw
 from scapy.layers.inet import ICMP, IP, TCP
-
-import handskakning
 
 MAL = "10.0.2.10"
 PORT = 8080

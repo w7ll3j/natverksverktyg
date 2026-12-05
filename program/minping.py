@@ -107,7 +107,8 @@ def skriv_statistik(mal: str, tider: Sequence[float | None]) -> None:
         )
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Läser argumenten från terminalen och skickar pingarna."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mal", help="IP-adress att pinga, t.ex. 10.0.2.10")
     parser.add_argument(
@@ -168,3 +169,7 @@ if __name__ == "__main__":
         print("\nAvbruten med Ctrl+C")
 
     skriv_statistik(mal=args.mal, tider=tider)
+
+
+if __name__ == "__main__":
+    main()

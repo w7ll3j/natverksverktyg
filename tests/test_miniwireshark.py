@@ -7,10 +7,6 @@ root eller nätverk.
 """
 
 import pytest
-from scapy.layers.dns import DNS, DNSQR
-from scapy.layers.inet import IP, UDP
-from scapy.layers.l2 import Ether
-
 from miniwireshark import (
     avkoda_dns_namn,
     avkoda_ethernet,
@@ -21,6 +17,9 @@ from miniwireshark import (
     hantera,
     visa_ethernet,
 )
+from scapy.layers.dns import DNS, DNSQR
+from scapy.layers.inet import IP, UDP
+from scapy.layers.l2 import Ether
 
 ETHERNET = (
     bytes.fromhex(

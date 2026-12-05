@@ -11,7 +11,6 @@ import random
 from collections.abc import Iterator
 
 import pytest
-
 from subnat import (
     broadcast,
     ip_till_tal,
