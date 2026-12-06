@@ -3,6 +3,7 @@ name = "natverksverktyg"
 version = "0.1.0"
 description = "Egna nätverksverktyg i Python, testade i ett simulerat nät med Linux network namespaces"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
     "scapy>=2.8.0",
